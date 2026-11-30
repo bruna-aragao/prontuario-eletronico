@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: prontuario-eletronico
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/prontuario}
+    username: ${DB_USER:prontuario}
+    password: ${DB_PASSWORD:prontuario}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+app:
+  crypto:
+    key: ${CRYPTO_KEY}          # Base64 de 32 bytes (AES-256). Nunca versionar a chave real.
+  usuarios:
+    senha-dev: ${SENHA_DEV:senha123}

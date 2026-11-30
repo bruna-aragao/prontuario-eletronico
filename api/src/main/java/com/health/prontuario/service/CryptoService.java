@@ -1,0 +1,68 @@
+package com.health.prontuario.service;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.Base64;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+/** Cifra/decifra notas clínicas com AES-256/GCM. Formato: Base64( IV[12] + cifrado+tag ). */
+@Service
+public class CryptoService {
+
+    private static final int IV_BYTES = 12;
+    private static final int TAG_BITS = 128;
+
+    private final SecretKey chave;
+    private final SecureRandom random = new SecureRandom();
+
+    public CryptoService(@Value("${app.crypto.key}") String chaveBase64) {
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(chaveBase64);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("app.crypto.key deve estar em Base64", e);
+        }
+        if (bytes.length != 32) {
+            throw new IllegalStateException("app.crypto.key deve ter 32 bytes (AES-256)");
+        }
+        this.chave = new SecretKeySpec(bytes, "AES");
+    }
+
+    public String cifrar(String texto) {
+        try {
+            byte[] iv = new byte[IV_BYTES];
+            random.nextBytes(iv);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, iv));
+            byte[] cifrado = c.doFinal(texto.getBytes(StandardCharsets.UTF_8));
+            ByteBuffer buf = ByteBuffer.allocate(iv.length + cifrado.length);
+            buf.put(iv).put(cifrado);
+            return Base64.getEncoder().encodeToString(buf.array());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Falha ao cifrar", e);
+        }
+    }
+
+    public String decifrar(String base64) {
+        try {
+            byte[] tudo = Base64.getDecoder().decode(base64);
+            ByteBuffer buf = ByteBuffer.wrap(tudo);
+            byte[] iv = new byte[IV_BYTES];
+            buf.get(iv);
+            byte[] cifrado = new byte[buf.remaining()];
+            buf.get(cifrado);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, iv));
+            return new String(c.doFinal(cifrado), StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            throw new IllegalStateException("Falha ao decifrar (dado corrompido ou chave incorreta)", e);
+        }
+    }
+}

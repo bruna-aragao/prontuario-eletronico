@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:teste;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+app:
+  crypto:
+    key: glYWVqDfAkaYbLF5GDgW8R+L+8B0dMsBm1Jxw708xqQ=
