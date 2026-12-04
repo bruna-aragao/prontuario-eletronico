@@ -12,17 +12,13 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.SwingConstants;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 
 /** Portal do Paciente (somente leitura): exibe o histórico de sinais vitais e IMC com larguras proporcionais. */
 public class PainelMeusSinais extends JPanel {
 
     private final ApiClient api;
     private final long pacienteId;
-    private final JTable tabela = Tabelas.somenteLeitura(
-            "Data e hora", "FC (bpm)", "SpO₂ (%)", "Temp (°C)", "Pressão (mmHg)", "Peso (kg)", "Altura (cm)", "IMC", "Responsável");
+    private final JTable tabela = Tabelas.tabelaSinais();
     private final JButton atualizar = new BotaoSecundario("Atualizar medições");
     private final JLabel status = new JLabel(" ");
 
@@ -32,8 +28,6 @@ public class PainelMeusSinais extends JPanel {
         this.pacienteId = pacienteId;
         setBackground(Tema.FUNDO);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-
-        configurarColunas();
 
         JPanel topo = new PainelCard(new BorderLayout(10, 0), 12, 16);
         JLabel tit = new JLabel("Meus Sinais Vitais & Antropometria");
@@ -58,18 +52,6 @@ public class PainelMeusSinais extends JPanel {
         add(centro, BorderLayout.CENTER);
     }
 
-    private void configurarColunas() {
-        int[] larguras = {145, 75, 75, 78, 115, 75, 80, 68, 130};
-        DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
-        centro.setHorizontalAlignment(SwingConstants.CENTER);
-        for (int i = 0; i < larguras.length; i++) {
-            tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
-            if (i >= 1 && i <= 7) {
-                tabela.getColumnModel().getColumn(i).setCellRenderer(centro);
-            }
-        }
-    }
-
     @Override
     public void addNotify() {
         super.addNotify();
@@ -83,28 +65,7 @@ public class PainelMeusSinais extends JPanel {
     }
 
     private void exibir(List<SinalDto> lista) {
-        DefaultTableModel m = Tabelas.modelo(tabela);
-        m.setRowCount(0);
-        for (SinalDto s : lista) {
-            String pa = (s.pressaoSistolica() != null && s.pressaoDiastolica() != null)
-                    ? s.pressaoSistolica() + "/" + s.pressaoDiastolica()
-                    : (s.pressaoSistolica() != null ? s.pressaoSistolica() + "/-" : "");
-            m.addRow(new Object[] {
-                    Formatos.dataHora(s.medidoEm()),
-                    nulo(s.frequenciaCardiaca()),
-                    nulo(s.saturacaoO2()),
-                    nulo(s.temperaturaC()),
-                    pa,
-                    nulo(s.pesoKg()),
-                    nulo(s.alturaCm()),
-                    nulo(s.imc()),
-                    Formatos.vazioSeNulo(s.registradoPor())
-            });
-        }
+        Tabelas.preencherSinais(tabela, lista);
         status.setText(lista.isEmpty() ? "Nenhuma medição registrada ainda." : lista.size() + " medição(ões) encontrada(s).");
-    }
-
-    private static String nulo(Object v) {
-        return v == null ? "" : String.valueOf(v);
     }
 }

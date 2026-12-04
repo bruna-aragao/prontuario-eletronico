@@ -25,8 +25,8 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
@@ -276,17 +276,44 @@ public class PainelAgenda extends JPanel {
             return;
         }
         AgendamentoDto a = exibidos.get(tabela.convertRowIndexToModel(linha));
-        int r = JOptionPane.showConfirmDialog(this,
-                "Cancelar " + a.tipo().toLowerCase() + " de " + a.pacienteNome() + " em "
-                        + FORMATO.format(a.dataHora()) + "?",
-                "Cancelar agendamento", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (r != JOptionPane.YES_OPTION) {
-            return;
-        }
-        Tarefas.executar(() -> { api.cancelarAgendamento(a.id()); return Boolean.TRUE; }, ok -> {
+        JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
+                "Confirmar cancelamento", JDialog.ModalityType.APPLICATION_MODAL);
+        JPanel card = new PainelCard(new BorderLayout(10, 12), 18, 22);
+        JLabel txt = new JLabel("<html><b>Cancelar agendamento?</b><br><br>"
+                + "Deseja cancelar <b>" + a.tipo().toLowerCase() + "</b> (" + a.descricao() + ") de <b>"
+                + a.pacienteNome() + "</b> em " + FORMATO.format(a.dataHora()) + "?</html>");
+        txt.setFont(Tema.escolherFonte(Font.PLAIN, 13));
+        txt.setForeground(Tema.TEXTO);
+        card.add(txt, BorderLayout.CENTER);
+
+        JButton btnNao = new BotaoSecundario("Manter agendamento");
+        JButton btnSim = new BotaoPrimario("Confirmar cancelamento");
+        btnNao.addActionListener(e -> d.dispose());
+        btnSim.addActionListener(e -> Tarefas.executar(() -> { api.cancelarAgendamento(a.id()); return Boolean.TRUE; }, ok -> {
+            d.dispose();
             status.setText("Agendamento cancelado.");
             carregar();
-        }, e -> Mensagens.erro(this, e.getMessage()), cancelar);
+        }, ex -> {
+            d.dispose();
+            Mensagens.erro(this, ex.getMessage());
+        }, btnSim));
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        botoes.setOpaque(false);
+        botoes.add(btnNao);
+        botoes.add(btnSim);
+        card.add(botoes, BorderLayout.SOUTH);
+
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setBackground(Tema.FUNDO);
+        wrap.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        wrap.add(card, BorderLayout.CENTER);
+        d.setContentPane(wrap);
+        d.getRootPane().setDefaultButton(btnNao);
+        d.pack();
+        d.setMinimumSize(new Dimension(430, 190));
+        d.setLocationRelativeTo(this);
+        d.setVisible(true);
     }
 
     private void exportarCsv() {

@@ -126,22 +126,10 @@ public class LoginFrame extends JFrame {
     }
 
     private JPanel criarPainelEsquerda() {
-        JPanel esq = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setPaint(new GradientPaint(0, 0, Tema.PRIMARIA_ESCURA, 0, getHeight(), Tema.PRIMARIA));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
-                g2.fillRect(getWidth() - 16, 0, 16, getHeight());
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        esq.setOpaque(false);
+        Animacoes.PainelHeroAnimado esq = new Animacoes.PainelHeroAnimado();
         esq.setPreferredSize(new Dimension(355, 0));
         esq.setLayout(new BoxLayout(esq, BoxLayout.Y_AXIS));
-        esq.setBorder(BorderFactory.createEmptyBorder(26, 24, 26, 24));
+        esq.setBorder(BorderFactory.createEmptyBorder(26, 24, 24, 24));
 
         JPanel marca = new JPanel(new BorderLayout(12, 0));
         marca.setOpaque(false);
@@ -172,36 +160,49 @@ public class LoginFrame extends JFrame {
         }
 
         esq.add(Box.createVerticalGlue());
-        JLabel seguranca = new JLabel("<html>Conexão protegida e controle estrito por perfil de acesso.</html>");
+        JPanel barraSegura = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        barraSegura.setOpaque(false);
+        barraSegura.setAlignmentX(LEFT_ALIGNMENT);
+        barraSegura.add(new Animacoes.PulsoIndicador(Tema.LIMA));
+        JLabel seguranca = new JLabel("<html>Conexão protegida e controle estrito por perfil.</html>");
         seguranca.setFont(Tema.escolherFonte(Font.PLAIN, 11));
         seguranca.setForeground(new Color(0xBEE3E0));
-        seguranca.setAlignmentX(LEFT_ALIGNMENT);
-        esq.add(seguranca);
+        barraSegura.add(seguranca);
+        esq.add(barraSegura);
         return esq;
     }
 
     private JToggleButton criarBotaoPerfil(PerfilEntrada perfil, boolean selecionado) {
+        final float[] hover = {0f};
         JToggleButton btn = new JToggleButton("<html><b>" + perfil.titulo + "</b><br>"
                 + "<span style='font-size:10px;'>" + perfil.descricao + "</span></html>", selecionado) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(isSelected() ? Tema.LIMA : new Color(255, 255, 255, 24));
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                Color base = isSelected() ? Tema.LIMA
+                        : Animacoes.misturar(new Color(255, 255, 255, 24), new Color(255, 255, 255, 52), hover[0]);
+                g2.setColor(base);
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                if (isSelected()) {
+                    g2.setColor(Color.WHITE);
+                    g2.fillRoundRect(0, 10, 4, Math.max(8, getHeight() - 20), 4, 4);
+                }
                 g2.dispose();
                 setForeground(isSelected() ? Tema.ESCURO : Color.WHITE);
                 super.paintComponent(g);
             }
         };
+        Animacoes.vincularHover(btn, v -> hover[0] = v);
         btn.setContentAreaFilled(false);
         btn.setOpaque(false);
         btn.setFocusPainted(false);
+        btn.setRolloverEnabled(true);
         btn.setHorizontalAlignment(JToggleButton.LEFT);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setAlignmentX(LEFT_ALIGNMENT);
         btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
-        btn.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        btn.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 14));
         btn.addActionListener(e -> atualizarPerfilSelecionado(perfil));
         return btn;
     }

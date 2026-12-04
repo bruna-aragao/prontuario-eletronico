@@ -13,8 +13,8 @@ import javax.swing.JPanel;
 public class PainelCard extends JPanel {
 
     private static final int RAIO = 16;
-    private final Color corFundo;
-    private final Color corBorda;
+    private Color corFundo;
+    private Color corBorda;
 
     public PainelCard(LayoutManager layout) {
         this(layout, 18, 20, Tema.CARD, Tema.BORDA);
@@ -50,5 +50,12 @@ public class PainelCard extends JPanel {
         g2.drawRoundRect(0, 0, Math.max(0, w - 2), Math.max(0, h - 4), RAIO, RAIO);
         g2.dispose();
         super.paintComponent(g);
+    }
+
+    /** Atualiza dinamicamente fundo e borda do card (ex.: faixa de alergia). */
+    public void definirCores(Color corFundo, Color corBorda) {
+        this.corFundo = corFundo;
+        this.corBorda = corBorda;
+        repaint();
     }
 }

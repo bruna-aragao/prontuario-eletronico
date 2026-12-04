@@ -64,6 +64,7 @@ public class PainelProntuario extends JPanel {
     private final JLabel status = new JLabel(" ");
 
     private final JComboBox<String> filtroTipo = new JComboBox<>(new String[] {"Todos", "EXAME", "RECEITA", "ATENDIMENTO"});
+    private final PainelCard cardAlergias = new PainelCard(new BorderLayout(12, 0), 10, 16, Tema.CARD, Tema.BORDA);
     private final JLabel faixaAlergias = new JLabel("Tipo sanguíneo e alergias: carregando...");
     private final JButton editarAlergias = new BotaoSecundario("Editar alergias / tipo");
 
@@ -179,10 +180,9 @@ public class PainelProntuario extends JPanel {
         topoGeral.add(topo);
         topoGeral.add(Box.createVerticalStrut(8));
 
-        JPanel cardAlergias = new PainelCard(new BorderLayout(12, 0), 10, 16, Tema.ALERTA_FUNDO, Tema.ALERTA_BORDA);
         cardAlergias.setAlignmentX(LEFT_ALIGNMENT);
         faixaAlergias.setFont(Tema.escolherFonte(Font.BOLD, 13));
-        faixaAlergias.setForeground(Tema.ERRO);
+        faixaAlergias.setForeground(Tema.TEXTO_SUAVE);
         cardAlergias.add(faixaAlergias, BorderLayout.CENTER);
         if (medico) {
             editarAlergias.addActionListener(e -> editarDadosClinicos());
@@ -394,14 +394,22 @@ public class PainelProntuario extends JPanel {
 
     private void atualizarBannerAlergias(PacienteDto p) {
         if (p == null) {
+            cardAlergias.definirCores(Tema.CARD, Tema.BORDA);
             faixaAlergias.setText("<html>Selecione um paciente para visualizar tipo sanguíneo e alergias.</html>");
             faixaAlergias.setForeground(Tema.TEXTO_SUAVE);
             return;
         }
         String ts = (p.tipoSanguineo() == null || p.tipoSanguineo().isBlank()) ? "Não informado" : p.tipoSanguineo();
-        String al = (p.alergias() == null || p.alergias().isBlank()) ? "Nenhuma informada" : p.alergias();
+        boolean temAlergia = p.alergias() != null && !p.alergias().isBlank();
+        String al = temAlergia ? p.alergias() : "Nenhuma informada";
         String co = (p.comorbidades() == null || p.comorbidades().isBlank()) ? "Nenhuma" : p.comorbidades();
-        faixaAlergias.setForeground(p.alergias() != null && !p.alergias().isBlank() ? Tema.ERRO : Tema.PRIMARIA_ESCURA);
+        if (temAlergia) {
+            cardAlergias.definirCores(Tema.ALERTA_FUNDO, Tema.ALERTA_BORDA);
+            faixaAlergias.setForeground(Tema.ERRO);
+        } else {
+            cardAlergias.definirCores(Tema.PRIMARIA_CLARA, Tema.PRIMARIA);
+            faixaAlergias.setForeground(Tema.PRIMARIA_ESCURA);
+        }
         faixaAlergias.setText("<html><b>Tipo Sanguíneo:</b> " + ts + " &nbsp;•&nbsp; <b>Alergias:</b> " + al
                 + " &nbsp;•&nbsp; <b>Comorbidades:</b> " + co + "</html>");
     }

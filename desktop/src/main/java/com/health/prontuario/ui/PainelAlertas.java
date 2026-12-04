@@ -116,7 +116,11 @@ public class PainelAlertas extends JPanel {
         centro.add(scroll, BorderLayout.CENTER);
         status.setFont(Tema.escolherFonte(Font.PLAIN, 12));
         status.setForeground(Tema.TEXTO_SUAVE);
-        centro.add(status, BorderLayout.SOUTH);
+        JPanel barraStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        barraStatus.setOpaque(false);
+        barraStatus.add(new Animacoes.PulsoIndicador(Tema.PRIMARIA));
+        barraStatus.add(status);
+        centro.add(barraStatus, BorderLayout.SOUTH);
         add(centro, BorderLayout.CENTER);
 
         timer = new Timer(intervaloSeg * 1000, e -> {

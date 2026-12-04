@@ -40,7 +40,15 @@ public class Cabecalho extends JPanel {
         JLabel infoTopo = new JLabel(usuario != null ? "Sessão autenticada" : "Portal de Acesso Seguro");
         infoTopo.setFont(Tema.escolherFonte(Font.BOLD, 11));
         infoTopo.setForeground(Tema.PRIMARIA_ESCURA);
-        faixaLima.add(infoTopo, BorderLayout.EAST);
+        if (usuario != null) {
+            JPanel dirTopo = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
+            dirTopo.setOpaque(false);
+            dirTopo.add(new Animacoes.PulsoIndicador(Tema.PRIMARIA));
+            dirTopo.add(infoTopo);
+            faixaLima.add(dirTopo, BorderLayout.EAST);
+        } else {
+            faixaLima.add(infoTopo, BorderLayout.EAST);
+        }
 
         JPanel banner = new JPanel(new BorderLayout(14, 0)) {
             @Override

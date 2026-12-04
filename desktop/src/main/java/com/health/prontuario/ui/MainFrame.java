@@ -6,7 +6,6 @@ import com.health.prontuario.client.UsuarioLogado;
 import com.health.prontuario.files.ArquivoConfiguracoes;
 import com.health.prontuario.files.Configuracoes;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -40,8 +39,7 @@ public class MainFrame extends JFrame {
     private PainelAlertas painelAlertas;
     private PainelPerfil painelPerfil;
     private Cabecalho cabecalho;
-    private final CardLayout cards = new CardLayout();
-    private final JPanel areaConteudo = new JPanel(cards);
+    private final Animacoes.PainelTransicao areaConteudo = new Animacoes.PainelTransicao();
     private final List<JButton> botoesSidebar = new ArrayList<>();
     private JButton botaoAtivo;
 
@@ -155,7 +153,8 @@ public class MainFrame extends JFrame {
     }
 
     private void adicionarSecao(JPanel sidebar, String titulo, Component painel) {
-        areaConteudo.add(painel, titulo);
+        areaConteudo.adicionarTela(titulo, painel);
+        final float[] hover = {0f};
         JButton btn = new JButton(titulo) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -165,8 +164,10 @@ public class MainFrame extends JFrame {
                 if (ativo) {
                     g2.setColor(Tema.LIMA);
                     g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                } else if (getModel().isRollover()) {
-                    g2.setColor(new Color(255, 255, 255, 26));
+                    g2.setColor(Tema.PRIMARIA_ESCURA);
+                    g2.fillRoundRect(4, 9, 4, Math.max(8, getHeight() - 18), 4, 4);
+                } else if (hover[0] > 0.01f) {
+                    g2.setColor(new Color(255, 255, 255, Math.round(hover[0] * 32)));
                     g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
                 }
                 g2.dispose();
@@ -174,6 +175,7 @@ public class MainFrame extends JFrame {
                 super.paintComponent(g);
             }
         };
+        Animacoes.vincularHover(btn, v -> hover[0] = v);
         btn.setContentAreaFilled(false);
         btn.setOpaque(false);
         btn.setFocusPainted(false);
@@ -183,9 +185,9 @@ public class MainFrame extends JFrame {
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setAlignmentX(Component.LEFT_ALIGNMENT);
         btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
-        btn.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+        btn.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 14));
         btn.addActionListener(e -> {
-            cards.show(areaConteudo, titulo);
+            areaConteudo.mostrarTela(titulo);
             selecionarBotao(btn);
             if (painel == painelPerfil && painelPerfil != null) {
                 painelPerfil.recarregarResumoClinico();
@@ -197,19 +199,21 @@ public class MainFrame extends JFrame {
     }
 
     private JButton criarBotaoAcaoSidebar(String texto, Runnable acao) {
+        final float[] hover = {0f};
         JButton btn = new JButton(texto) {
             @Override
             protected void paintComponent(Graphics g) {
-                if (getModel().isRollover()) {
+                if (hover[0] > 0.01f) {
                     Graphics2D g2 = (Graphics2D) g.create();
                     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(new Color(255, 255, 255, 24));
+                    g2.setColor(new Color(255, 255, 255, Math.round(hover[0] * 28)));
                     g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
                     g2.dispose();
                 }
                 super.paintComponent(g);
             }
         };
+        Animacoes.vincularHover(btn, v -> hover[0] = v);
         btn.setHorizontalAlignment(JButton.LEFT);
         btn.setFont(Tema.escolherFonte(Font.BOLD, 12));
         btn.setForeground(new Color(0xCDEBE8));

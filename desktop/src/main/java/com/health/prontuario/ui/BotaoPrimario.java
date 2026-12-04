@@ -10,8 +10,10 @@ import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 
-/** Botão de ação principal da tela: formato pílula verde-petróleo com cantos arredondados. */
+/** Botão de ação principal da tela: formato pílula verde-petróleo com transição suave no hover. */
 public class BotaoPrimario extends JButton {
+
+    private float hover = 0f;
 
     public BotaoPrimario(String texto) {
         super(texto);
@@ -23,6 +25,7 @@ public class BotaoPrimario extends JButton {
         setForeground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(9, 22, 9, 22));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        Animacoes.vincularHover(this, v -> this.hover = v);
     }
 
     @Override
@@ -34,10 +37,8 @@ public class BotaoPrimario extends JButton {
             fundo = new Color(0xB9C7C6);
         } else if (getModel().isPressed()) {
             fundo = Tema.PRIMARIA_ESCURA.darker();
-        } else if (getModel().isRollover()) {
-            fundo = Tema.PRIMARIA_ESCURA;
         } else {
-            fundo = Tema.PRIMARIA;
+            fundo = Animacoes.misturar(Tema.PRIMARIA, Tema.PRIMARIA_ESCURA, hover);
         }
         int arc = Math.max(18, getHeight() - 1);
         g2.setColor(fundo);

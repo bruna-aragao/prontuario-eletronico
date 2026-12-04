@@ -10,8 +10,10 @@ import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 
-/** Botão secundário em formato pílula escura (carvão), seguindo o estilo visual PLLAN. */
+/** Botão secundário em formato pílula escura com transição suave no hover. */
 public class BotaoSecundario extends JButton {
+
+    private float hover = 0f;
 
     public BotaoSecundario(String texto) {
         super(texto);
@@ -23,6 +25,7 @@ public class BotaoSecundario extends JButton {
         setForeground(Color.WHITE);
         setBorder(BorderFactory.createEmptyBorder(8, 18, 8, 18));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        Animacoes.vincularHover(this, v -> this.hover = v);
     }
 
     @Override
@@ -34,10 +37,8 @@ public class BotaoSecundario extends JButton {
             fundo = new Color(0xCBD5E1);
         } else if (getModel().isPressed()) {
             fundo = Color.BLACK;
-        } else if (getModel().isRollover()) {
-            fundo = Tema.ESCURO_HOVER;
         } else {
-            fundo = Tema.ESCURO;
+            fundo = Animacoes.misturar(Tema.ESCURO, Tema.ESCURO_HOVER, hover);
         }
         int arc = Math.max(16, getHeight() - 1);
         g2.setColor(fundo);

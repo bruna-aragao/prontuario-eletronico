@@ -4,6 +4,7 @@ import com.health.prontuario.client.AlertaDto;
 import com.health.prontuario.client.ApiClient;
 import com.health.prontuario.client.ApiException;
 import com.health.prontuario.client.PacienteDto;
+import com.health.prontuario.client.SinalDto;
 import com.health.prontuario.files.ImportadorLeituras;
 import com.health.prontuario.files.LeituraCsv;
 import com.health.prontuario.files.Linha;
@@ -31,8 +32,12 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
+import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.event.ListDataEvent;
+import javax.swing.event.ListDataListener;
 
 /**
  * Registro de sinais vitais completos e antropometria (IMC) organizado em grade responsiva.
@@ -53,7 +58,11 @@ public class PainelSinais extends JPanel {
     private final JTextField alturaCm = new JTextField(8);
     private final JButton registrar = new BotaoPrimario("Registrar e avaliar");
     private final JButton importar = new BotaoSecundario("Importar leituras (CSV)");
-    private final JTextArea resultado = new JTextArea(7, 40);
+    private final JTextArea resultado = new JTextArea(5, 40);
+    private final JTable tabelaHistorico = Tabelas.tabelaSinais();
+    private final JLabel statusHistorico = new JLabel("Selecione um paciente para visualizar o histórico.");
+    private int sequenciaHistorico = 0;
+    private Long pacienteCarregadoId = null;
 
     public PainelSinais(ApiClient api, ModeloPacientes modelo) {
         super(new BorderLayout(10, 10));
@@ -173,11 +182,77 @@ public class PainelSinais extends JPanel {
         resultado.getAccessibleContext().setAccessibleName("Resultado da avaliação");
         JScrollPane scroll = new JScrollPane(resultado);
         scroll.setBorder(BorderFactory.createLineBorder(Tema.BORDA));
-        scroll.setPreferredSize(new java.awt.Dimension(0, 170));
+        scroll.setPreferredSize(new java.awt.Dimension(0, 120));
         cardResultado.add(scroll, BorderLayout.CENTER);
         conteudo.add(cardResultado);
+        conteudo.add(Box.createVerticalStrut(10));
+
+        // 4. Card de histórico completo de sinais vitais e IMC do paciente selecionado
+        JPanel cardHistorico = new PainelCard(new BorderLayout(8, 8), 14, 18);
+        cardHistorico.setAlignmentX(LEFT_ALIGNMENT);
+        JPanel topoHist = new JPanel(new BorderLayout(8, 0));
+        topoHist.setOpaque(false);
+        JLabel titHist = new JLabel("Histórico de Medições & IMC do Paciente");
+        titHist.setFont(Tema.escolherFonte(Font.BOLD, 15));
+        titHist.setForeground(Tema.PRIMARIA_ESCURA);
+        JButton atualizarHist = new BotaoSecundario("Atualizar histórico");
+        atualizarHist.addActionListener(e -> carregarHistorico(true));
+        topoHist.add(titHist, BorderLayout.WEST);
+        topoHist.add(atualizarHist, BorderLayout.EAST);
+        cardHistorico.add(topoHist, BorderLayout.NORTH);
+
+        JScrollPane scrollHist = new JScrollPane(tabelaHistorico);
+        scrollHist.setBorder(BorderFactory.createLineBorder(Tema.BORDA));
+        scrollHist.setPreferredSize(new java.awt.Dimension(0, 180));
+        cardHistorico.add(scrollHist, BorderLayout.CENTER);
+        statusHistorico.setFont(Tema.escolherFonte(Font.PLAIN, 12));
+        statusHistorico.setForeground(Tema.TEXTO_SUAVE);
+        cardHistorico.add(statusHistorico, BorderLayout.SOUTH);
+        conteudo.add(cardHistorico);
+
+        modelo.addListDataListener(new ListDataListener() {
+            @Override public void contentsChanged(ListDataEvent e) {
+                SwingUtilities.invokeLater(() -> carregarHistorico(false));
+            }
+            @Override public void intervalAdded(ListDataEvent e) { }
+            @Override public void intervalRemoved(ListDataEvent e) { }
+        });
 
         add(Tema.scrollLimpo(conteudo), BorderLayout.CENTER);
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        carregarHistorico(true);
+    }
+
+    private void carregarHistorico(boolean forcar) {
+        PacienteDto p = modelo.selecionado();
+        if (p == null) {
+            Tabelas.modelo(tabelaHistorico).setRowCount(0);
+            pacienteCarregadoId = null;
+            statusHistorico.setText("Selecione um paciente para visualizar o histórico.");
+            return;
+        }
+        if (!forcar && p.id() == (pacienteCarregadoId == null ? -1L : pacienteCarregadoId)) {
+            return;
+        }
+        pacienteCarregadoId = p.id();
+        int seq = ++sequenciaHistorico;
+        statusHistorico.setText("Carregando medições anteriores...");
+        Tarefas.executar(() -> api.listarSinais(p.id()), lista -> {
+            if (seq == sequenciaHistorico) {
+                Tabelas.preencherSinais(tabelaHistorico, lista);
+                statusHistorico.setText(lista.isEmpty()
+                        ? "Nenhuma medição registrada ainda para " + p.nome() + "."
+                        : lista.size() + " medição(ões) encontrada(s).");
+            }
+        }, e -> {
+            if (seq == sequenciaHistorico) {
+                statusHistorico.setText("Não foi possível carregar o histórico: " + e.getMessage());
+            }
+        });
     }
 
     private Leitura lerCampos() {
@@ -246,6 +321,7 @@ public class PainelSinais extends JPanel {
                     pesoKg.setText("");
                     alturaCm.setText("");
                     frequencia.requestFocusInWindow();
+                    carregarHistorico(true);
                 },
                 e -> {
                     resultado.setText("Não foi possível registrar a leitura.");
@@ -285,6 +361,7 @@ public class PainelSinais extends JPanel {
                     + r[0] + " leitura(s) registrada(s) gerando " + r[1] + " alerta(s); "
                     + rejeitadas.size() + " rejeitada(s).";
             resultado.setText(resumo.substring(resumo.indexOf('\n') + 1));
+            carregarHistorico(true);
             Arquivos.mostrarResumo(this, "Importação de leituras", resumo, rejeitadas);
         }, e -> {
             resultado.setText("Não foi possível importar o arquivo.");

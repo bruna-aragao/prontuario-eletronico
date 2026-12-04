@@ -1,12 +1,15 @@
 package com.health.prontuario.ui;
 
+import com.health.prontuario.client.SinalDto;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
@@ -60,5 +63,48 @@ public final class Tabelas {
 
     public static DefaultTableModel modelo(JTable tabela) {
         return (DefaultTableModel) tabela.getModel();
+    }
+
+    /** Tabela padronizada para histórico de sinais vitais e IMC (usada por médico e paciente). */
+    public static JTable tabelaSinais() {
+        JTable t = somenteLeitura(
+                "Data e hora", "FC (bpm)", "SpO₂ (%)", "Temp (°C)",
+                "Pressão (mmHg)", "Peso (kg)", "Altura (cm)", "IMC", "Responsável");
+        int[] larguras = {145, 75, 75, 78, 115, 75, 80, 68, 130};
+        DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
+        centro.setHorizontalAlignment(SwingConstants.CENTER);
+        for (int i = 0; i < larguras.length; i++) {
+            t.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
+            if (i >= 1 && i <= 7) {
+                t.getColumnModel().getColumn(i).setCellRenderer(centro);
+            }
+        }
+        return t;
+    }
+
+    /** Preenche uma tabela criada por {@link #tabelaSinais()} com a lista recebida da API. */
+    public static void preencherSinais(JTable tabela, List<SinalDto> lista) {
+        DefaultTableModel m = modelo(tabela);
+        m.setRowCount(0);
+        for (SinalDto s : lista) {
+            String pa = (s.pressaoSistolica() != null && s.pressaoDiastolica() != null)
+                    ? s.pressaoSistolica() + "/" + s.pressaoDiastolica()
+                    : (s.pressaoSistolica() != null ? s.pressaoSistolica() + "/-" : "");
+            m.addRow(new Object[] {
+                    Formatos.dataHora(s.medidoEm()),
+                    textoNumero(s.frequenciaCardiaca()),
+                    textoNumero(s.saturacaoO2()),
+                    textoNumero(s.temperaturaC()),
+                    pa,
+                    textoNumero(s.pesoKg()),
+                    textoNumero(s.alturaCm()),
+                    textoNumero(s.imc()),
+                    Formatos.vazioSeNulo(s.registradoPor())
+            });
+        }
+    }
+
+    private static String textoNumero(Object valor) {
+        return valor == null ? "" : String.valueOf(valor);
     }
 }
