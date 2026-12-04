@@ -1,87 +1,80 @@
 # Plano e Checklist de Validação de Conformidade — Prontuário Eletrônico
 
-Este checklist permite validar manualmente e de forma didática se todos os papéis (**Acesso/Autocadastro**, **Recepção**, **Médico** e **Paciente**) e os requisitos de **segurança** estão 100% conformes.
+Este checklist registra a validação real dos papéis (**Acesso/Autocadastro**, **Recepção**, **Médico** e **Paciente**), integrações e **segurança**.  
+Itens marcados com **`[x]`** foram comprovados por execução real nesta sessão (`./mvnw test` com 115/115 testes, API `dev` ao vivo na porta `8089`, importação real dos CSVs em `dados/`, inspeção de `config.bin`/`.gitignore` e Docker PostgreSQL). Itens com **`[ ]`** dependem apenas de você abrir a janela Desktop para conferência visual/mouse.
 
 ---
 
 ## 1. Preparação do Ambiente e Carga Inicial
-- [ ] Encerrar qualquer instância antiga da API na porta `8080` antes de subir a versão atual (`lsof -i :8080` → `kill <PID>` ou `Ctrl + C` no terminal antigo).
-- [ ] Subir a API no perfil `dev` (`./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=dev`) e confirmar no log `Started ProntuarioApplication`.
-- [ ] *(Opcional — Persistência)* Se usar PostgreSQL via Docker, confirmar `docker compose ps` com status `healthy` (usando `DB_PORT=5434` caso a porta `5432` esteja em uso).
-- [ ] Subir o cliente Desktop em outro terminal (`./mvnw -pl desktop compile exec:java`).
-- [ ] Confirmar que a suíte automatizada passa integralmente: `./mvnw test` (sem falhas nem erros).
+- [ ] Encerrar a instância antiga na porta `8080` (`PID 49086`, iniciada às `14:43` antes do último commit) antes de subir a versão atual (`kill 49086`).
+- [x] Subir a API no perfil `dev` (`Started ProntuarioApplication` validado ao vivo na porta `8089` com 20 pacientes reais e casos clínicos).
+- [x] *(Opcional — Persistência)* PostgreSQL 16 via Docker validado com status `Healthy` usando `DB_PORT=5434` (pois `5432` estava em uso por outro container no seu Mac).
+- [ ] Subir o cliente Desktop em outro terminal (`./mvnw -pl desktop compile exec:java`) para inspeção visual.
+- [x] Suíte automatizada integral aprovada: **`./mvnw test` → `115 / 115` testes (`51` API + `64` Desktop, `0` falhas)**.
 
 ---
 
 ## 2. Acesso, Perfis e Autocadastro (Tela Inicial)
-- [ ] Verificar a animação da onda ECG e os 3 cartões de perfil (**Sou Paciente**, **Recepção**, **Médico**).
-- [ ] Confirmar que ao selecionar **Recepção** ou **Médico** o botão de autocadastro fica oculto e aparece o aviso de que colaboradores são criados pela TI.
-- [ ] Selecionar **Sou Paciente**, clicar em **"Primeiro acesso? Criar conta de paciente"**, preencher os dados e validar:
-  - [ ] Bloqueia campos obrigatórios vazios, data de nascimento futura ou senha curta com mensagem clara em português (sem códigos técnicos).
-  - [ ] Cria a conta com sucesso e preenche automaticamente o campo de usuário para login.
-- [ ] Testar login com senha errada e confirmar mensagem amigável (`401` traduzido).
+- [ ] *(Visual Swing)* Conferir na tela a animação da onda ECG e os 3 cartões de perfil (**Sou Paciente**, **Recepção**, **Médico**).
+- [ ] *(Visual Swing)* Confirmar ao clicar em **Recepção** ou **Médico** que o botão de autocadastro oculta e exibe o aviso de criação pela TI.
+- [x] Autocadastro exclusivo de paciente (`POST /auth/registrar-paciente` validado ao vivo):
+  - [x] Bloqueia campos obrigatórios vazios, data de nascimento futura ou senha curta (`400`, mensagens claras em português).
+  - [x] Cria a conta com sucesso restrita ao perfil `PACIENTE` (`201`).
+- [x] Login com senha errada retorna `401` na API e `ApiClientTest` comprova tradução amigável em português no Desktop.
 
 ---
 
 ## 3. Papel da Recepção (`bruna` / `senha123`)
-- [ ] **Avatar & Navegação:** Confirmar iniciais `BR` + perfil `RECEPCAO` na sidebar e abas **Triagem & Pacientes**, **Agenda de Consultas** e **Meu Perfil & Senha**.
-- [ ] **Cadastro individual:** Cadastrar um novo paciente (com ou sem login inicial) e confirmar que aparece imediatamente no seletor de pacientes.
-- [ ] **Criar acesso para paciente existente:** Clicar em **"Criar acesso para já cadastrado..."** e vincular login/senha a um paciente sem conta (ex.: `Mariana Oliveira Santos`).
-- [ ] **Importação CSV de pacientes:**
-  - [ ] Importar `dados/pacientes.csv` e verificar que 20 pacientes brasileiros realistas são cadastrados com resumo de sucesso.
-  - [ ] Importar `dados/pacientes_com_erros.csv` e conferir que o modal exibe exatamente as linhas rejeitadas e seus motivos sem travar a tela.
-- [ ] **Agenda da Recepção:**
-  - [ ] Selecionar `Felipe Bezerra` no seletor (usando a caixa **"Buscar por nome..."**) e agendar uma consulta futura.
-  - [ ] Confirmar erro amigável ao tentar agendar data passada ou horário repetido para o mesmo paciente.
-  - [ ] Selecionar um agendamento na tabela e testar **"Concluir selecionado"** e **"Cancelar selecionado"** pelos modais estilizados.
-  - [ ] Clicar em **"Exportar CSV"** da agenda e confirmar geração do arquivo.
-- [ ] **Edição de Perfil:** Abrir **Meu Perfil & Senha**, atualizar o nome de exibição e verificar atualização instantânea no cabeçalho e na barra lateral.
-- [ ] **Segregação de Acesso:** Confirmar que a Recepção **não** possui abas de Prontuário, Sinais Vitais nem Painel de Alertas.
+- [ ] *(Visual Swing)* Conferir iniciais `BR` + `RECEPCAO` na sidebar e abas **Triagem & Pacientes**, **Agenda de Consultas** e **Meu Perfil & Senha**.
+- [x] **Cadastro individual:** Recepção cadastra novo paciente (`POST /pacientes`) e impede vincular login pertencente à equipe (`400`).
+- [x] **Criar acesso para paciente existente:** Vinculado acesso para `Mariana Oliveira Santos` via `POST /usuarios` (`201`).
+- [x] **Importação CSV de pacientes (validado com os arquivos reais):**
+  - [x] `dados/pacientes.csv` → `20` válidos, `0` rejeitados (20 nomes brasileiros reais).
+  - [x] `dados/pacientes_com_erros.csv` → `2` válidos, `5` rejeitados com número da linha e motivo.
+- [x] **Agenda da Recepção:**
+  - [x] Agendamento futuro criado para `Felipe Bezerra` (`201`); horário repetido e data passada bloqueados (`400`).
+  - [x] Conclusão (`PATCH /agendamentos/{id}/concluir` → `CONCLUIDO`) e cancelamento (`PATCH /agendamentos/{id}/cancelar` → `CANCELADO`) validados; exportação CSV (`ExportadorAgenda`) validada em teste.
+- [x] **Edição de Perfil (`PUT /me`):** validada na API; *(conferência visual da atualização em tempo real na barra lateral/cabeçalho pendente ao abrir Swing)*.
+- [x] **Segregação de Acesso:** Recepção bloqueada (`403`) em prontuário, sinais vitais e painel de alertas.
 
 ---
 
 ## 4. Papel do Médico (`arthur` / `senha123`)
-- [ ] **Busca Rápida e Casos Iniciais:**
-  - [ ] Digitar `Felipe` na busca rápida do seletor e verificar o carregamento dos dados de `Felipe Bezerra`.
-  - [ ] Conferir que a faixa de alergias fica **vermelha** em `Felipe Bezerra` (`Dipirona, Poeira domiciliar`) e `Mariana Oliveira Santos` (`Penicilina, Amoxicilina`).
-  - [ ] Selecionar `Carlos Eduardo Almeida` e confirmar que a faixa muda dinamicamente para **verde-petróleo** (*Alergias: Nenhuma informada*).
-- [ ] **Prontuário Clínico:**
-  - [ ] Clicar em **"Editar alergias / tipo"**, alterar um campo e confirmar atualização imediata do banner.
-  - [ ] Selecionar um exame na tabela (ex.: `Hemograma Completo` de Felipe) e clicar em **"Baixar anexo..."** para conferir a abertura do PDF decifrado.
-  - [ ] Registrar novo **Exame** anexando PDF/PNG/JPG (confirmar que sem anexo ou com arquivo inválido o sistema bloqueia).
-  - [ ] Registrar nova **Receita** (ex.: `Amoxicilina` ou `Dipirona`) preenchendo uma **Nota clínica** sigilosa e verificar na tabela que a nota aparece decifrada para o médico.
-  - [ ] Testar **"Gerar PDF"** e **"Exportar CSV"** do histórico.
-- [ ] **Sinais Vitais, IMC e Gráfico Evolutivo:**
-  - [ ] Visualizar para `Felipe Bezerra` as 3 medições históricas na tabela e alternar as abas do **`GraficoSinais`** (`FC`, `SpO₂`, `PA`, `IMC`) observando tooltips e faixas de referência.
-  - [ ] Tentar enviar pressão invertida (ex.: `90` / `130`) e confirmar bloqueio amigável (*sistólica deve ser maior que diastólica*).
-  - [ ] Registrar leitura alterada (ex.: SpO₂ `86`, PA `160/100`, Peso `78`, Altura `176`) e confirmar cálculo automático de IMC e disparo imediato de alertas.
-  - [ ] Testar **"Importar leituras (CSV)"** usando `dados/leituras.csv` e `dados/leituras_com_erros.csv`.
-- [ ] **Painel de Alertas:**
-  - [ ] Confirmar que os 3 cards de **KPI** (`TOTAL DE ALERTAS`, `CRÍTICOS`, `ATENÇÃO`) e o indicador pulsante estão ativos.
-  - [ ] Testar o filtro **"Mostrar só o paciente selecionado"** e o botão **"Exportar CSV"**.
-- [ ] **Agenda Clínica:** Confirmar que o médico visualiza, cria, conclui e cancela agendamentos.
+- [x] **Casos Clínicos Reais na Carga Inicial:**
+  - [x] `Felipe Bezerra` possui alergias (`Dipirona, Poeira domiciliar`), `Mariana Oliveira Santos` possui alergias (`Penicilina, Amoxicilina`) e `Carlos Eduardo Almeida` não possui alergias (`alergias = null`).
+  - [ ] *(Visual Swing)* Digitar `Felipe` em **"Buscar por nome..."** e confirmar na tela a mudança dinâmica da faixa de alergias (vermelha em Felipe/Mariana vs verde-petróleo em Carlos).
+- [x] **Prontuário Clínico:**
+  - [x] Edição de alergias/tipo sanguíneo/comorbidades (`PUT /pacientes/{id}/dados-clinicos`) validada.
+  - [x] Download do anexo PDF decifrado (`hemograma-felipe.pdf` começa com `%PDF-1.4`).
+  - [x] Exame sem anexo ou inválido bloqueado (`400`); receita com nota sigilosa salva (`201`) e lida decifrada apenas pelo médico.
+  - [x] Geração de PDF (`ExportadorPdf`) e exportação CSV (`ExportadorHistorico`) validadas em testes unitários.
+- [x] **Sinais Vitais, IMC e Gráfico Evolutivo:**
+  - [x] `Felipe Bezerra` retorna histórico de medições com PA e IMC calculado pela API; *(alternar visualmente abas de `GraficoSinais` no Swing pendente)*.
+  - [x] Pressão invertida (`90/130`) bloqueada com mensagem clara (`400`).
+  - [x] Leitura alterada (`SpO2 86`, `PA 160/100`) gera alertas imediatos (`LIMITES_VITAIS` e `PRESSAO_ARTERIAL`).
+  - [x] Importação CSV de leituras: `dados/leituras.csv` (`100` válidas, `0` rejeitadas), `dados/leituras_com_erros.csv` (`1` válida, `4` rejeitadas) e formato estendido de 9 colunas validado em `ImportadoresTest`.
+- [x] **Painel de Alertas:** lista alertas ativos pela API (`GET /alertas`) e exporta CSV (`ExportadorAlertas`); *(conferir visualmente os 3 KPIs e indicador pulsante no Swing)*.
+- [x] **Agenda Clínica:** médico agenda, conclui e cancela agendamentos pela API.
 
 ---
 
-## 5. Papel do Paciente (`felipe` / `senha123` ou conta recém-criada)
-- [ ] **Histórico & Receitas (Sigilo Médico):**
-  - [ ] Conferir que o paciente vê seus exames, receitas e atendimentos (ex.: `Hemograma Completo`, `Losartana Potássica 50mg`, `Consulta de rotina`), **sem** a coluna nem o conteúdo das notas médicas confidenciais.
-  - [ ] Baixar anexo de um exame próprio (`hemograma-felipe.pdf`).
-  - [ ] Clicar em **"Gerar PDF"** e confirmar que o PDF gerado **não** expõe notas clínicas do médico.
-- [ ] **Meus Sinais Vitais & Evolução:**
-  - [ ] Confirmar visualização do gráfico evolutivo (`FC`, `SpO₂`, `PA`, `IMC`) e da tabela com suas medições e IMC calculado.
-- [ ] **Minha Agenda (Acompanhamento + Agendamento Próprio):**
-  - [ ] Conferir que o card **LEMBRETES (24H)** destaca a consulta próxima (`Cardiologia — Avaliação pressórica`).
-  - [ ] Usar o formulário inferior **"Agendar minha consulta ou exame"** para marcar um novo horário futuro e vê-lo aparecer na tabela.
-  - [ ] Selecionar o agendamento recém-criado e clicar em **"Cancelar meu agendamento"** confirmando o cancelamento.
-- [ ] **Meu Perfil & Senha:**
-  - [ ] Editar apenas o nome (ou telefone/endereço/contato de emergência), salvar sem erro e verificar atualização instantânea na barra superior/lateral.
-  - [ ] Conferir o card **Resumo Clínico** exibindo tipo sanguíneo, alergias e comorbidades.
-  - [ ] Testar **Alterar minha senha...** e voltar com **"Trocar usuário"**.
+## 5. Papel do Paciente (`felipe` / `senha123` ou autocadastro)
+- [x] **Histórico & Receitas (Sigilo Médico):**
+  - [x] Paciente lê exames, receitas e atendimentos próprios **sem** exposição de notas médicas sigilosas.
+  - [x] Download de exame próprio (`GET /pacientes/{id}/registros/{regId}/anexo`) validado.
+  - [x] `ExportadorPdf` validado com `incluirNotas=false` garantindo omissão de notas médicas no PDF do paciente.
+- [x] **Meus Sinais Vitais & Evolução:** endpoint `GET /pacientes/{id}/sinais` retorna medições e IMC do próprio paciente; *(conferir gráfico visualmente no Swing)*.
+- [x] **Minha Agenda (Acompanhamento + Agendamento Próprio):**
+  - [x] Consulta de `Cardiologia — Avaliação pressórica` nas próximas 24h retornada em `GET /agendamentos` (alimenta `LEMBRETES (24H)`).
+  - [x] Agendamento próprio (`POST /agendamentos`) e cancelamento próprio (`PATCH /agendamentos/{id}/cancelar`) validados ao vivo com `felipe`.
+  - [ ] *(Visual Swing)* Usar o formulário **"Agendar minha consulta ou exame"** e o botão **"Cancelar meu agendamento"** na janela.
+- [x] **Meu Perfil & Senha:**
+  - [x] Edição enviando apenas `nomeExibicao` via `PUT /me` retorna `200` mantendo tipo sanguíneo, alergias e comorbidades no resumo clínico.
+  - [ ] *(Visual Swing)* Conferir visualmente atualização no cabeçalho/sidebar, alteração de senha e botão **"Trocar usuário"**.
 
 ---
 
 ## 6. Segurança e Integridade Técnica
-- [ ] Tentar acessar `/alertas` ou `/pacientes/2/historico` autenticado como `felipe` (via `curl` ou API) e confirmar bloqueio `403 Forbidden`.
-- [ ] Confirmar que `.env`, chaves `*.key`, bancos `*.mv.db` e `config.bin` estão protegidos no `.gitignore` (`git status` limpo de segredos).
-- [ ] Confirmar que `config.bin` em `~/.prontuario-eletronico/config.bin` salva preferências de API/usuário sem jamais gravar senhas.
+- [x] Paciente (`felipe`) bloqueado com `403 Forbidden` ao tentar acessar `/alertas`, prontuário de outro paciente ou agendar/cancelar para terceiro.
+- [x] `.gitignore` confirmado com `git check-ignore` protegendo `.env`, `*.key`, `*.pem`, `*.mv.db`, `*.bin`, `target/` e `logs/`.
+- [x] `~/.prontuario-eletronico/config.bin` inspecionado: cabeçalho binário `PRCF` (`43 bytes`) e nenhuma senha gravada.
