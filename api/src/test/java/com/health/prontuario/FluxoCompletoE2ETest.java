@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -113,6 +114,25 @@ class FluxoCompletoE2ETest {
         mvc.perform(get("/agendamentos").with(httpBasic("mariana.e2e", "segredo123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Retorno Clínico"));
+
+        // 7b. Paciente agenda consulta para si mesmo e cancela (bloqueia agendar para terceiro)
+        LocalDateTime proprioHorario = LocalDateTime.now().plusDays(4).withNano(0);
+        String agPacJson = mvc.perform(post("/agendamentos").with(httpBasic("mariana.e2e", "segredo123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pacienteId\":" + pacienteId + ",\"tipo\":\"CONSULTA\",\"descricao\":\"Check-up Geral\",\"dataHora\":\"" + proprioHorario + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("AGENDADO"))
+                .andReturn().getResponse().getContentAsString();
+        long proprioAgId = om.readTree(agPacJson).get("id").asLong();
+
+        mvc.perform(post("/agendamentos").with(httpBasic("mariana.e2e", "segredo123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pacienteId\":" + (pacienteId + 1) + ",\"tipo\":\"CONSULTA\",\"descricao\":\"Outro Paciente\",\"dataHora\":\"" + proprioHorario.plusHours(1) + "\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(patch("/agendamentos/" + proprioAgId + "/cancelar").with(httpBasic("mariana.e2e", "segredo123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELADO"));
 
         // 8. Validação amigável ao enviar autocadastro incompleto + método HTTP não suportado (405)
         mvc.perform(post("/auth/registrar-paciente")

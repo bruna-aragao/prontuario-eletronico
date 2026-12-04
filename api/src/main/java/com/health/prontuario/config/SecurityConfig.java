@@ -65,6 +65,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/pacientes/*/sinais").hasAnyRole("MEDICO", "PACIENTE")
                 .requestMatchers(HttpMethod.GET, "/alertas").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, "/agendamentos").hasAnyRole("RECEPCAO", "MEDICO", "PACIENTE")
+                .requestMatchers(HttpMethod.POST, "/agendamentos").hasAnyRole("RECEPCAO", "MEDICO", "PACIENTE")
+                .requestMatchers(HttpMethod.PATCH, "/agendamentos/*/cancelar").hasAnyRole("RECEPCAO", "MEDICO", "PACIENTE")
                 .requestMatchers("/agendamentos", "/agendamentos/**").hasAnyRole("RECEPCAO", "MEDICO")
                 .anyRequest().denyAll());
         return http.build();

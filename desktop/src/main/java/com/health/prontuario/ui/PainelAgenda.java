@@ -72,7 +72,7 @@ public class PainelAgenda extends JPanel {
         this(api, modelo, null);
     }
 
-    /** Visão somente leitura para o Portal do Paciente. */
+    /** Visão completa para o Portal do Paciente (ver, agendar e cancelar os próprios). */
     public PainelAgenda(ApiClient api, long pacienteFixo) {
         this(api, null, pacienteFixo);
     }
@@ -82,7 +82,7 @@ public class PainelAgenda extends JPanel {
         this.api = api;
         this.modelo = modelo;
         this.pacienteFixo = pacienteFixo;
-        boolean somenteLeitura = (pacienteFixo != null);
+        boolean modoPaciente = (pacienteFixo != null);
 
         setBackground(Tema.FUNDO);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
@@ -104,7 +104,7 @@ public class PainelAgenda extends JPanel {
         topo.setAlignmentX(LEFT_ALIGNMENT);
         GridBagConstraints ct = new GridBagConstraints();
         ct.gridy = 0; ct.insets = new Insets(0, 0, 0, 10);
-        if (!somenteLeitura) {
+        if (!modoPaciente) {
             ct.gridx = 0; ct.weightx = 1.0; ct.fill = GridBagConstraints.HORIZONTAL;
             topo.add(new SeletorPaciente(api, modelo), ct);
 
@@ -115,7 +115,7 @@ public class PainelAgenda extends JPanel {
             ct.gridx = 1; ct.weightx = 0; ct.fill = GridBagConstraints.NONE; ct.insets = new Insets(0, 0, 0, 0);
             topo.add(soSelecionado, ct);
         } else {
-            JLabel titPac = new JLabel("Minhas Consultas e Exames Agendados");
+            JLabel titPac = new JLabel("Minhas Consultas e Exames — Agendamento e Acompanhamento");
             titPac.setFont(Tema.escolherFonte(Font.BOLD, 16));
             titPac.setForeground(Tema.PRIMARIA_ESCURA);
             ct.gridx = 0; ct.weightx = 1.0; ct.fill = GridBagConstraints.HORIZONTAL;
@@ -157,14 +157,16 @@ public class PainelAgenda extends JPanel {
         exportar.addActionListener(e -> exportarCsv());
         botoes.add(exportar);
 
-        if (!somenteLeitura) {
+        if (!modoPaciente) {
             concluir.setMnemonic(KeyEvent.VK_O);
             concluir.addActionListener(e -> confirmarAcao(true));
-            cancelar.setMnemonic(KeyEvent.VK_C);
-            cancelar.addActionListener(e -> confirmarAcao(false));
             botoes.add(concluir);
-            botoes.add(cancelar);
+        } else {
+            cancelar.setText("Cancelar meu agendamento");
         }
+        cancelar.setMnemonic(KeyEvent.VK_C);
+        cancelar.addActionListener(e -> confirmarAcao(false));
+        botoes.add(cancelar);
 
         JButton atualizar = new BotaoSecundario("Atualizar");
         atualizar.setMnemonic(KeyEvent.VK_A);
@@ -174,16 +176,16 @@ public class PainelAgenda extends JPanel {
         rodape.add(botoes, BorderLayout.SOUTH);
         centro.add(rodape, BorderLayout.SOUTH);
 
-        if (!somenteLeitura) {
-            JScrollPane formScroll = Tema.scrollLimpo(criarFormulario());
-            formScroll.setMinimumSize(new Dimension(0, 145));
-            JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, centro, formScroll);
-            split.setResizeWeight(0.65);
-            split.setBorder(BorderFactory.createEmptyBorder());
-            split.setOpaque(false);
-            split.setDividerSize(8);
-            add(split, BorderLayout.CENTER);
+        JScrollPane formScroll = Tema.scrollLimpo(criarFormulario(modoPaciente));
+        formScroll.setMinimumSize(new Dimension(0, 145));
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, centro, formScroll);
+        split.setResizeWeight(0.65);
+        split.setBorder(BorderFactory.createEmptyBorder());
+        split.setOpaque(false);
+        split.setDividerSize(8);
+        add(split, BorderLayout.CENTER);
 
+        if (!modoPaciente) {
             modelo.addListDataListener(new ListDataListener() {
                 @Override public void contentsChanged(ListDataEvent e) {
                     if (soSelecionado.isSelected()) {
@@ -193,8 +195,6 @@ public class PainelAgenda extends JPanel {
                 @Override public void intervalAdded(ListDataEvent e) { }
                 @Override public void intervalRemoved(ListDataEvent e) { }
             });
-        } else {
-            add(centro, BorderLayout.CENTER);
         }
     }
 
@@ -204,14 +204,16 @@ public class PainelAgenda extends JPanel {
         carregar();
     }
 
-    private JPanel criarFormulario() {
+    private JPanel criarFormulario(boolean modoPaciente) {
         JPanel p = new PainelCard(new GridBagLayout(), 14, 18);
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(4, 6, 4, 6);
         c.anchor = GridBagConstraints.NORTHWEST;
         c.fill = GridBagConstraints.HORIZONTAL;
 
-        JLabel cab = new JLabel("Novo agendamento para o paciente selecionado");
+        JLabel cab = new JLabel(modoPaciente
+                ? "Agendar minha consulta ou exame"
+                : "Novo agendamento para o paciente selecionado");
         cab.setFont(Tema.escolherFonte(Font.BOLD, 15));
         cab.setForeground(Tema.PRIMARIA_ESCURA);
         c.gridx = 0; c.gridy = 0; c.gridwidth = 4; c.weightx = 1.0;
@@ -242,10 +244,19 @@ public class PainelAgenda extends JPanel {
     }
 
     private void agendar() {
-        PacienteDto paciente = modelo.selecionado();
-        if (paciente == null) {
-            Mensagens.erro(this, "Selecione um paciente antes de agendar.");
-            return;
+        final long idAlvo;
+        final String nomeAlvo;
+        if (pacienteFixo != null) {
+            idAlvo = pacienteFixo;
+            nomeAlvo = "você";
+        } else {
+            PacienteDto paciente = modelo.selecionado();
+            if (paciente == null) {
+                Mensagens.erro(this, "Selecione um paciente antes de agendar.");
+                return;
+            }
+            idAlvo = paciente.id();
+            nomeAlvo = paciente.nome();
         }
         Tipo t = (Tipo) tipo.getSelectedItem();
         String desc;
@@ -261,11 +272,11 @@ public class PainelAgenda extends JPanel {
             return;
         }
         status.setText("Agendando...");
-        Tarefas.executar(() -> api.criarAgendamento(paciente.id(), t.codigo(), desc, quando), a -> {
+        Tarefas.executar(() -> api.criarAgendamento(idAlvo, t.codigo(), desc, quando), a -> {
             descricao.setText("");
             data.setText("");
             hora.setText("");
-            status.setText(t.rotulo() + " de " + paciente.nome() + " agendada para " + FORMATO.format(a.dataHora()) + ".");
+            status.setText(t.rotulo() + " para " + nomeAlvo + " agendada para " + FORMATO.format(a.dataHora()) + ".");
             carregar();
         }, e -> {
             status.setText(" ");

@@ -9,6 +9,7 @@ import com.health.prontuario.model.StatusAgendamento;
 import com.health.prontuario.repository.AgendamentoRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,8 +50,16 @@ public class AgendamentoService {
 
     @Transactional
     public AgendamentoResponse cancelar(Long id) {
+        return cancelar(id, false, null);
+    }
+
+    @Transactional
+    public AgendamentoResponse cancelar(Long id, boolean somenteProprio, String login) {
         Agendamento a = agenda.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento " + id + " não encontrado"));
+        if (somenteProprio && (login == null || !login.equals(a.getPaciente().getUsuario()))) {
+            throw new AccessDeniedException("Você só pode cancelar seus próprios agendamentos.");
+        }
         a.cancelar();
         return AgendamentoResponse.de(agenda.save(a));
     }

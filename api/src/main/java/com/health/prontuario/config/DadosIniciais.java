@@ -4,6 +4,7 @@ import com.health.prontuario.dto.AgendamentoRequest;
 import com.health.prontuario.dto.PacienteRequest;
 import com.health.prontuario.dto.PacienteResponse;
 import com.health.prontuario.dto.RegistroRequest;
+import com.health.prontuario.dto.SinalRequest;
 import com.health.prontuario.integration.FonteLeituras;
 import com.health.prontuario.integration.MonitorSimulado;
 import com.health.prontuario.model.TipoAgendamento;
@@ -13,9 +14,9 @@ import com.health.prontuario.service.AgendamentoService;
 import com.health.prontuario.service.PacienteService;
 import com.health.prontuario.service.RegistroService;
 import com.health.prontuario.service.SinalService;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -27,10 +28,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Dados 100% fictícios (perfil dev): 20 pacientes e 100 leituras.
- * Geração reprodutível: java.util.Random com semente fixa (42).
- * Leituras geradas por integration/MonitorSimulado: FC 60-139 bpm; SpO2 88-100 %; temperatura 35,5-40,4 °C;
- * uma leitura a cada 10 min.
+ * Carga inicial do perfil dev com 20 pacientes brasileiros e casos clínicos realistas,
+ * além de histórico de sinais vitais (incluindo PA e IMC), exames, receitas e agendamentos.
  */
 @Component
 @Profile("dev")
@@ -38,9 +37,32 @@ public class DadosIniciais implements CommandLineRunner {
 
     private static final long SEMENTE = 42L;
 
-    /** PDF mínimo e fictício só para o exame de exemplo ter um arquivo anexo. */
-    private static final byte[] PDF_FICTICIO = ("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n"
-            + "trailer<</Root 1 0 R>>\n%%EOF\n(documento ficticio)").getBytes(StandardCharsets.US_ASCII);
+    /** Documento PDF mínimo válido anexado aos exames iniciais de demonstração. */
+    private static final byte[] PDF_EXEMPLO = ("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n"
+            + "trailer<</Root 1 0 R>>\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
+
+    private static final String[] NOMES_PACIENTES = {
+        "Felipe Bezerra",
+        "Mariana Oliveira Santos",
+        "Carlos Eduardo Almeida",
+        "Ana Paula Ferreira",
+        "João Pedro Nogueira",
+        "Fernanda Costa Ribeiro",
+        "Rafael Mendes Souza",
+        "Juliana Lima Carvalho",
+        "Lucas Henrique Rocha",
+        "Patrícia Gomes Martins",
+        "Gabriel Augusto Pereira",
+        "Camila Teixeira Dias",
+        "Bruno Vinícius Araújo",
+        "Beatriz Nascimento Silva",
+        "Rodrigo Batista Moreira",
+        "Larissa Fernandes Cunha",
+        "Thiago Monteiro Barros",
+        "Isabela Cardoso Melo",
+        "Matheus Cavalcanti Pinto",
+        "Vanessa Azevedo Correia"
+    };
 
     private final PacienteRepository repo;
     private final PacienteService pacienteService;
@@ -65,33 +87,128 @@ public class DadosIniciais implements CommandLineRunner {
         }
         Random rnd = new Random(SEMENTE);
         List<PacienteResponse> pacientes = new ArrayList<>();
-        for (int i = 1; i <= 20; i++) {
-            String usuario = (i == 1) ? "felipe" : null;   // paciente 1 é a conta felipe (ver UsuariosIniciais)
-            pacientes.add(pacienteService.criar(new PacienteRequest(
-                    String.format("Paciente %02d", i),
-                    LocalDate.of(1950 + rnd.nextInt(55), 1 + rnd.nextInt(12), 1 + rnd.nextInt(28)),
-                    usuario)));
+        for (int i = 0; i < NOMES_PACIENTES.length; i++) {
+            LocalDate nascimento = LocalDate.of(1950 + rnd.nextInt(55), 1 + rnd.nextInt(12), 1 + rnd.nextInt(28));
+            pacientes.add(pacienteService.criar(montarPaciente(i, NOMES_PACIENTES[i], nascimento)));
         }
-        // As leituras vêm da fonte externa (pacote integration). O mesmo Random continua a sequência
-        // depois das datas de nascimento, então os valores são os mesmos de dados/leituras.csv.
+
+        // Mantém a sequência determinística de 100 leituras do monitor após o sorteio das datas.
         Instant inicio = Instant.now().minus(100 * 10L, ChronoUnit.MINUTES);
         FonteLeituras monitor = new MonitorSimulado(rnd, inicio, Duration.ofMinutes(10));
         for (int i = 0; i < 100; i++) {
             Long id = pacientes.get(i % 20).id();
             sinalService.registrar(id, monitor.proximaLeitura(), monitor.nome());
         }
-        Long primeiro = pacientes.get(0).id();
-        registroService.criar(primeiro, new RegistroRequest(TipoRegistro.EXAME, "Hemoglobina", "13.5", "g/dL",
-                "Resultado dentro dos valores de referência."), "arthur",
-                "hemoglobina-resultado.pdf", PDF_FICTICIO);
-        registroService.criar(primeiro, new RegistroRequest(TipoRegistro.ATENDIMENTO, "Retorno de rotina",
-                "Paciente estável, sem intercorrências.", null, "Manter acompanhamento clínico."), "arthur", null, null);
-        LocalDateTime amanha = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0);
-        agendamentoService.criar(new AgendamentoRequest(pacientes.get(0).id(), TipoAgendamento.CONSULTA,
-                "Clínica geral", amanha.plusDays(2)), "bruna");
-        agendamentoService.criar(new AgendamentoRequest(pacientes.get(1).id(), TipoAgendamento.EXAME,
-                "Hemograma", amanha.plusDays(4).withHour(8)), "bruna");
-        agendamentoService.criar(new AgendamentoRequest(pacientes.get(2).id(), TipoAgendamento.CONSULTA,
-                "Cardiologia", amanha.plusDays(7).withHour(14)), "arthur");
+
+        registrarCasosClinicosDetalhados(pacientes);
+    }
+
+    private static PacienteRequest montarPaciente(int indice, String nome, LocalDate nascimento) {
+        return switch (indice) {
+            case 0 -> new PacienteRequest(nome, nascimento, "felipe",
+                    "felipe.bezerra@email.com", "(79) 99812-4401", "O+",
+                    "Dipirona, Poeira domiciliar", "Hipertensão arterial leve",
+                    "Clara Bezerra (79) 99901-1122", "Av. Beira Mar, 410 - Aracaju/SE");
+            case 1 -> new PacienteRequest(nome, nascimento, null,
+                    "mariana.santos@email.com", "(79) 99741-8830", "A+",
+                    "Penicilina, Amoxicilina", "Asma brônquica leve",
+                    "Roberto Santos (79) 99855-3209", "Rua São Cristóvão, 128 - Aracaju/SE");
+            case 2 -> new PacienteRequest(nome, nascimento, null,
+                    "carlos.almeida@email.com", "(79) 99605-2190", "B-",
+                    null, "Diabetes Mellitus Tipo 2",
+                    "Sônia Almeida (79) 99710-4455", "Rua Lagarto, 845 - Aracaju/SE");
+            case 3 -> new PacienteRequest(nome, nascimento, null,
+                    "ana.ferreira@email.com", "(79) 99933-7741", "AB+",
+                    "Contraste iodado, Frutos do mar", "Hipotireoidismo",
+                    "Paulo Ferreira (79) 99124-6632", "Av. Hermes Fontes, 920 - Aracaju/SE");
+            case 4 -> new PacienteRequest(nome, nascimento, null,
+                    "joao.nogueira@email.com", "(79) 99188-0542", "O-",
+                    null, null,
+                    "Lúcia Nogueira (79) 99870-9012", "Rua Propriá, 312 - Aracaju/SE");
+            default -> new PacienteRequest(nome, nascimento, null);
+        };
+    }
+
+    private void registrarCasosClinicosDetalhados(List<PacienteResponse> pacientes) {
+        Instant agora = Instant.now();
+
+        // Caso 1: Felipe Bezerra (paciente conectado à conta felipe)
+        Long felipeId = pacientes.get(0).id();
+        sinalService.registrar(felipeId, new SinalRequest(76, 98, 36.6,
+                agora.minus(14, ChronoUnit.DAYS), 132, 84, 79.4, 176.0), "arthur");
+        sinalService.registrar(felipeId, new SinalRequest(82, 97, 36.7,
+                agora.minus(7, ChronoUnit.DAYS), 138, 88, 78.8, 176.0), "arthur");
+        sinalService.registrar(felipeId, new SinalRequest(74, 98, 36.5,
+                agora.minus(1, ChronoUnit.DAYS), 128, 82, 78.2, 176.0), "arthur");
+
+        registroService.criar(felipeId, new RegistroRequest(TipoRegistro.EXAME,
+                "Hemograma Completo", "14.2 (sem alterações)", "g/dL",
+                "Série vermelha e branca dentro dos valores de referência."), "arthur",
+                "hemograma-felipe.pdf", PDF_EXEMPLO);
+        registroService.criar(felipeId, new RegistroRequest(TipoRegistro.EXAME,
+                "Glicemia de Jejum", "94", "mg/dL",
+                "Resultado normal; manter acompanhamento semestral."), "arthur",
+                "glicemia-felipe.pdf", PDF_EXEMPLO);
+        registroService.criar(felipeId, new RegistroRequest(TipoRegistro.RECEITA,
+                "Losartana Potássica 50mg", "Tomar 1 comprimido por via oral pela manhã, uso contínuo.", null,
+                "Paciente relata boa adesão sem efeitos colaterais."), "arthur", null, null);
+        registroService.criar(felipeId, new RegistroRequest(TipoRegistro.ATENDIMENTO,
+                "Consulta de rotina — Clínica Geral",
+                "Paciente assintomático, mantendo prática regular de caminhada.", null,
+                "Avaliação clínica sigilosa: reforçar dieta hipossódica e reavaliar PA em 30 dias."), "arthur", null, null);
+
+        // Caso 2: Mariana Oliveira Santos (alergia a Penicilina + quadro respiratório/hipertensivo)
+        Long marianaId = pacientes.get(1).id();
+        sinalService.registrar(marianaId, new SinalRequest(96, 91, 36.9,
+                agora.minus(2, ChronoUnit.HOURS), 152, 96, 62.5, 165.0), "arthur");
+        registroService.criar(marianaId, new RegistroRequest(TipoRegistro.EXAME,
+                "Espirometria", "VEF1 82% do previsto", "%",
+                "Obstrução leve reversível após broncodilatador."), "arthur",
+                "espirometria-mariana.pdf", PDF_EXEMPLO);
+        registroService.criar(marianaId, new RegistroRequest(TipoRegistro.RECEITA,
+                "Budesonida 200mcg", "Inalar 1 jato a cada 12 horas por 30 dias.", null,
+                "Evitar prescrição de betalactâmicos por alergia prévia."), "arthur", null, null);
+
+        // Caso 3: Carlos Eduardo Almeida (sem alergias + acompanhamento metabólico estável)
+        Long carlosId = pacientes.get(2).id();
+        sinalService.registrar(carlosId, new SinalRequest(72, 98, 36.4,
+                agora.minus(3, ChronoUnit.DAYS), 122, 78, 84.0, 176.0), "arthur");
+        registroService.criar(carlosId, new RegistroRequest(TipoRegistro.EXAME,
+                "Hemoglobina Glicada (HbA1c)", "6.4", "%",
+                "Controle glicêmico adequado para a faixa etária."), "arthur",
+                "hba1c-carlos.pdf", PDF_EXEMPLO);
+        registroService.criar(carlosId, new RegistroRequest(TipoRegistro.RECEITA,
+                "Metformina 850mg", "Tomar 1 comprimido após o almoço e jantar.", null,
+                "Sem queixas gastrointestinais."), "arthur", null, null);
+
+        // Caso 4: Ana Paula Ferreira (quadro febril com taquicardia + alergia a contraste)
+        Long anaId = pacientes.get(3).id();
+        sinalService.registrar(anaId, new SinalRequest(112, 96, 38.7,
+                agora.minus(30, ChronoUnit.MINUTES), 118, 76, 61.0, 162.0), "arthur");
+        registroService.criar(anaId, new RegistroRequest(TipoRegistro.EXAME,
+                "TSH Ultrassensível", "2.4", "mUI/L",
+                "Função tireoidiana compensada com dosagem atual."), "arthur",
+                "tsh-anapaula.pdf", PDF_EXEMPLO);
+        registroService.criar(anaId, new RegistroRequest(TipoRegistro.RECEITA,
+                "Levotiroxina Sódica 50mcg", "Tomar 1 comprimido em jejum, 30 min antes do café.", null,
+                "Atenção: não solicitar exame com contraste iodado."), "arthur", null, null);
+
+        // Caso 5: João Pedro Nogueira (avaliação ortopédica sem alergias)
+        Long joaoId = pacientes.get(4).id();
+        sinalService.registrar(joaoId, new SinalRequest(68, 99, 36.5,
+                agora.minus(5, ChronoUnit.DAYS), 116, 74, 75.0, 178.0), "arthur");
+
+        // Agendamentos futuros (inclui compromisso nas próximas 24h para Felipe)
+        LocalDateTime baseManha = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        agendamentoService.criar(new AgendamentoRequest(felipeId, TipoAgendamento.CONSULTA,
+                "Cardiologia — Avaliação pressórica", LocalDateTime.now().plusHours(18).withNano(0)), "bruna");
+        agendamentoService.criar(new AgendamentoRequest(felipeId, TipoAgendamento.EXAME,
+                "Eletrocardiograma de Repouso", baseManha.plusDays(2).withHour(10)), "bruna");
+        agendamentoService.criar(new AgendamentoRequest(marianaId, TipoAgendamento.CONSULTA,
+                "Pneumologia", baseManha.plusDays(3).withHour(14)), "bruna");
+        agendamentoService.criar(new AgendamentoRequest(carlosId, TipoAgendamento.CONSULTA,
+                "Endocrinologia", baseManha.plusDays(5).withHour(11)), "arthur");
+        agendamentoService.criar(new AgendamentoRequest(joaoId, TipoAgendamento.CONSULTA,
+                "Ortopedia", baseManha.plusDays(6).withHour(15)), "bruna");
     }
 }
