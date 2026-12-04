@@ -1,3 +1,24 @@
+# Ambiente e chaves sensíveis (nunca versionar)
 .env
-target/
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+
+# Bancos locais e arquivos binários gerados
+*.mv.db
+*.trace.db
 *.bin
+
+# Build e logs
+target/
+logs/
+*.log
+
+# IDEs e Sistema Operacional
+.DS_Store
+.idea/
+*.iml
+.vscode/

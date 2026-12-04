@@ -27,6 +27,18 @@ public class Usuario {
     @Column(nullable = false)
     private PerfilUsuario perfil;
 
+    @Column(length = 120)
+    private String nomeExibicao;
+
+    @Column(length = 120)
+    private String email;
+
+    @Column(length = 30)
+    private String telefone;
+
+    @Column(length = 40)
+    private String registroProfissional;
+
     protected Usuario() { }
 
     public Usuario(String login, String senhaHash, PerfilUsuario perfil) {
@@ -40,6 +52,7 @@ public class Usuario {
         }
         this.senhaHash = senhaHash;
         this.perfil = perfil;
+        this.nomeExibicao = this.login;
     }
 
     /** Remove espaços e usa minúsculas, para "Bruna " e "bruna" serem o mesmo login. */
@@ -54,10 +67,25 @@ public class Usuario {
         this.senhaHash = novoHash;
     }
 
+    public void atualizarDadosPerfil(String nomeExibicao, String email, String telefone, String registroProfissional) {
+        this.nomeExibicao = limpar(nomeExibicao);
+        this.email = limpar(email);
+        this.telefone = limpar(telefone);
+        this.registroProfissional = limpar(registroProfissional);
+    }
+
+    private static String limpar(String valor) {
+        return (valor == null || valor.isBlank()) ? null : valor.trim();
+    }
+
     public Long getId() { return id; }
     public String getLogin() { return login; }
     public String getSenhaHash() { return senhaHash; }
     public PerfilUsuario getPerfil() { return perfil; }
+    public String getNomeExibicao() { return nomeExibicao != null ? nomeExibicao : login; }
+    public String getEmail() { return email; }
+    public String getTelefone() { return telefone; }
+    public String getRegistroProfissional() { return registroProfissional; }
 
     @Override
     public String toString() { return "Usuario{login=" + login + ", perfil=" + perfil + "}"; }

@@ -1,4 +1,21 @@
 package com.health.prontuario.dto;
 
-/** Quem está logado. pacienteId só vem preenchido para o perfil PACIENTE vinculado a um prontuário. */
-public record MeResponse(String login, String perfil, Long pacienteId) { }
+/** Dados do usuário autenticado e do prontuário vinculado (quando perfil = PACIENTE). */
+public record MeResponse(
+        String login,
+        String perfil,
+        Long pacienteId,
+        String nomeExibicao,
+        String email,
+        String telefone,
+        String registroProfissional,
+        String tipoSanguineo,
+        String alergias,
+        String comorbidades,
+        String contatoEmergencia,
+        String endereco) {
+
+    public MeResponse(String login, String perfil, Long pacienteId) {
+        this(login, perfil, pacienteId, login, null, null, null, null, null, null, null, null);
+    }
+}

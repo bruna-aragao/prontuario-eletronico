@@ -1,5 +1,6 @@
 package com.health.prontuario.ui;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
@@ -9,7 +10,7 @@ import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 
-/** Botão de ação principal da tela: preenchido, com cantos arredondados e anel de foco. */
+/** Botão de ação principal da tela: formato pílula verde-petróleo com cantos arredondados. */
 public class BotaoPrimario extends JButton {
 
     public BotaoPrimario(String texto) {
@@ -20,7 +21,7 @@ public class BotaoPrimario extends JButton {
         setRolloverEnabled(true);
         setFont(Tema.escolherFonte(Font.BOLD, 14));
         setForeground(Color.WHITE);
-        setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
+        setBorder(BorderFactory.createEmptyBorder(9, 22, 9, 22));
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
@@ -38,15 +39,16 @@ public class BotaoPrimario extends JButton {
         } else {
             fundo = Tema.PRIMARIA;
         }
+        int arc = Math.max(18, getHeight() - 1);
         g2.setColor(fundo);
-        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, arc, arc);
         if (isFocusOwner()) {   // anel de foco visível para quem navega pelo teclado
-            g2.setColor(new Color(0x2FB3AB));
-            g2.setStroke(new java.awt.BasicStroke(2f));
-            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
+            g2.setColor(Tema.LIMA);
+            g2.setStroke(new BasicStroke(2f));
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
         }
         g2.dispose();
-        setForeground(isEnabled() ? Color.WHITE : new Color(0xF4F8F8));
+        setForeground(isEnabled() ? Color.WHITE : new Color(0xF4F7F6));
         super.paintComponent(g);
     }
 }

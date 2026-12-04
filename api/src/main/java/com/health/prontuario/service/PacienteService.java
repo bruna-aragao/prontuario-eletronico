@@ -1,11 +1,15 @@
 package com.health.prontuario.service;
 
+import com.health.prontuario.dto.DadosClinicosRequest;
 import com.health.prontuario.dto.PacienteRequest;
 import com.health.prontuario.dto.PacienteResponse;
 import com.health.prontuario.exception.RecursoNaoEncontradoException;
 import com.health.prontuario.model.Paciente;
+import com.health.prontuario.model.PerfilUsuario;
 import com.health.prontuario.repository.PacienteRepository;
+import com.health.prontuario.repository.UsuarioRepository;
 import java.util.List;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,23 +17,52 @@ import org.springframework.transaction.annotation.Transactional;
 public class PacienteService {
 
     private final PacienteRepository pacientes;
+    private final UsuarioRepository usuarios;
 
-    public PacienteService(PacienteRepository pacientes) {
+    public PacienteService(PacienteRepository pacientes, UsuarioRepository usuarios) {
         this.pacientes = pacientes;
+        this.usuarios = usuarios;
     }
 
     @Transactional
     public PacienteResponse criar(PacienteRequest req) {
-        if (req.usuario() != null && !req.usuario().isBlank() && pacientes.existsByUsuario(req.usuario().trim())) {
-            throw new IllegalArgumentException("Já existe paciente com este usuário. Escolha outro login.");
+        String loginVinculo = null;
+        if (req.usuario() != null && !req.usuario().isBlank()) {
+            loginVinculo = com.health.prontuario.model.Usuario.normalizar(req.usuario());
+            var existente = usuarios.findByLogin(loginVinculo);
+            if (existente.isPresent() && existente.get().getPerfil() != PerfilUsuario.PACIENTE) {
+                throw new IllegalArgumentException(
+                        "Este login pertence a um colaborador da equipe e não pode ser vinculado a um paciente.");
+            }
+            if (pacientes.existsByUsuario(loginVinculo)) {
+                throw new IllegalArgumentException("Já existe paciente com este usuário. Escolha outro login.");
+            }
         }
-        Paciente p = pacientes.save(new Paciente(req.nome(), req.dataNascimento(), req.usuario()));
-        return PacienteResponse.de(p);
+        Paciente p = new Paciente(req.nome(), req.dataNascimento(), loginVinculo);
+        p.atualizarDadosPessoais(req.nome(), req.email(), req.telefone(), req.contatoEmergencia(), req.endereco());
+        p.atualizarDadosClinicos(req.tipoSanguineo(), req.alergias(), req.comorbidades());
+        return PacienteResponse.de(pacientes.save(p));
     }
 
     @Transactional(readOnly = true)
     public List<PacienteResponse> listar() {
         return pacientes.findAllByOrderByNomeAsc().stream().map(PacienteResponse::de).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PacienteResponse buscarVisao(Long id, boolean equipe, String login) {
+        Paciente p = buscar(id);
+        if (!equipe && !login.equals(p.getUsuario())) {
+            throw new AccessDeniedException("Acesso restrito aos próprios dados cadastrais");
+        }
+        return PacienteResponse.de(p);
+    }
+
+    @Transactional
+    public PacienteResponse atualizarDadosClinicos(Long id, DadosClinicosRequest req) {
+        Paciente p = buscar(id);
+        p.atualizarDadosClinicos(req.tipoSanguineo(), req.alergias(), req.comorbidades());
+        return PacienteResponse.de(pacientes.save(p));
     }
 
     /** Id do prontuário ligado ao login do paciente, ou null se ainda não houver vínculo. */

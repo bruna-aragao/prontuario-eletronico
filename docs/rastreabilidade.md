@@ -10,7 +10,7 @@ Testes da API em `api/src/test/java/com/health/prontuario/`; testes do desktop e
 | Leitor não altera registros | `config/SecurityConfig` (PACIENTE só tem GET no próprio histórico e no anexo) | `ProntuarioApiTest.leitorNaoAlteraRegistros` | F |
 | Nota não fica legível no banco | `service/CryptoService` (AES-256/GCM), `RegistroClinico.notaCifrada` | `ProntuarioApiTest.notaNaoFicaLegivelNoBancoEMedicoLeDecifrada`, `CryptoServiceTest.mesmoTextoGeraCifradosDiferentesPorCausaDoIv` | N |
 | Alerta aparece em até 5 s no teste local | `SinalService.registrar` aplica as regras na mesma requisição; `PainelAlertas` consulta a cada 5 s (`config.bin`, 2 a 60 s) | `ProntuarioApiTest.sinalCriticoGeraAlertaComJustificativaEApareceNaLista` | N |
-| 20 pacientes fictícios e 100 leituras | `config/DadosIniciais` (perfil dev, semente 42) com as leituras vindas de `integration/MonitorSimulado`; `dados/pacientes.csv`, `dados/leituras.csv`, `dados/README.md` | `MonitorSimuladoTest` (reproduz `leituras.csv`, faixas exatas, intervalo, parâmetros inválidos) | N, L, F |
+| Carga inicial de 20 pacientes e 100 leituras (`dev`) | `config/DadosIniciais` (perfil dev, semente 42) com leituras de `integration/MonitorSimulado`; `dados/pacientes.csv`, `dados/leituras.csv`, `dados/README.md` | `MonitorSimuladoTest` (reproduz `leituras.csv`, faixas exatas, intervalo, parâmetros inválidos) | N, L, F |
 | `RegistroClinico` com `Exame` e `Receita` | `model/RegistroClinico`, `Exame`, `Receita`, `Atendimento` | `ProntuarioApiTest.pacienteVeSoOProprioHistoricoSemNotas` | N |
 | Interface `RegraAlerta` e duas regras de teste | `regra/RegraAlerta`, `RegraLimitesVitais`, `RegraFebreComTaquicardia` | `RegrasAlertaTest` (todos) | N, L, F |
 
@@ -41,7 +41,8 @@ Testes da API em `api/src/test/java/com/health/prontuario/`; testes do desktop e
 | RNF03 Criptografia de notas e arquivos | `CryptoService` (AES-256/GCM, IV aleatório) | `CryptoServiceTest` (todos) | N, F |
 | RNF04 Janela não trava | `ui/Tarefas` (`SwingWorker`) em todas as chamadas HTTP | demonstração (importar CSV grande sem a janela congelar) | N |
 | RNF05 Mensagens úteis | `GlobalExceptionHandler`; `ApiException`; `util/Validacao` | `ApiClientTest.erro400MostraMensagemEDetalhesDaApi`, `ApiClientTest.erro500NaoVazaDetalhesInternos`, `ApiClientTest.apiForaDoArEhExplicadaEmPortugues` | F |
-| RNF06 Somente dados fictícios | `DadosIniciais`, `integration/MonitorSimulado`, `dados/GeradorDados.java` (semente fixa) | `MonitorSimuladoTest.normalReproduzAsPrimeirasLinhasDeLeiturasCsv` | N |
+| RNF06 Base reprodutível para demonstração | `DadosIniciais`, `integration/MonitorSimulado`, `dados/GeradorDados.java` (semente fixa) | `MonitorSimuladoTest.normalReproduzAsPrimeirasLinhasDeLeiturasCsv` | N |
+| RF14 Autocadastro, edição de perfil e dados clínicos completos | `POST /auth/registrar-paciente`, `PUT /me`, `PUT /pacientes/{id}/dados-clinicos`, `GET /pacientes/{id}/sinais` | `FluxoCompletoE2ETest`, `ProntuarioCompletoApiTest` | N, F |
 
 ## Os três cenários na demonstração
 

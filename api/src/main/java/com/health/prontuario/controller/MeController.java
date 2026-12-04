@@ -1,29 +1,32 @@
 package com.health.prontuario.controller;
 
 import com.health.prontuario.dto.MeResponse;
-import com.health.prontuario.service.PacienteService;
+import com.health.prontuario.dto.PerfilUpdateRequest;
+import com.health.prontuario.service.UsuarioService;
+import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Usado pelo cliente desktop logo após o login, para saber quais telas mostrar. */
+/** Perfil e edição de informações pessoais do usuário autenticado. */
 @RestController
 public class MeController {
 
-    private final PacienteService pacientes;
+    private final UsuarioService usuarios;
 
-    public MeController(PacienteService pacientes) {
-        this.pacientes = pacientes;
+    public MeController(UsuarioService usuarios) {
+        this.usuarios = usuarios;
     }
 
     @GetMapping("/me")
     public MeResponse me(Authentication auth) {
-        String perfil = auth.getAuthorities().stream()
-                .map(a -> a.getAuthority())
-                .filter(a -> a.startsWith("ROLE_"))
-                .map(a -> a.substring("ROLE_".length()))
-                .findFirst().orElse("DESCONHECIDO");
-        Long pacienteId = "PACIENTE".equals(perfil) ? pacientes.idPorUsuario(auth.getName()) : null;
-        return new MeResponse(auth.getName(), perfil, pacienteId);
+        return usuarios.perfilDe(auth.getName());
+    }
+
+    @PutMapping("/me")
+    public MeResponse atualizarPerfil(Authentication auth, @Valid @RequestBody PerfilUpdateRequest req) {
+        return usuarios.atualizarPerfil(auth.getName(), req);
     }
 }

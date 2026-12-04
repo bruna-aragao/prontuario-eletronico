@@ -1,5 +1,6 @@
 package com.health.prontuario.service;
 
+import com.health.prontuario.exception.ChaveCriptografiaException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -80,7 +81,8 @@ public class CryptoService {
             c.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, iv));
             return c.doFinal(cifrado);
         } catch (GeneralSecurityException | RuntimeException e) {
-            throw new IllegalStateException("Falha ao decifrar (dado corrompido ou chave incorreta)", e);
+            throw new ChaveCriptografiaException(
+                    "Falha ao decifrar (dado corrompido ou chave incorreta). Confira se a CRYPTO_KEY atual corresponde à chave usada na gravação.", e);
         }
     }
 
@@ -96,7 +98,8 @@ public class CryptoService {
             c.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, iv));
             return new String(c.doFinal(cifrado), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | RuntimeException e) {
-            throw new IllegalStateException("Falha ao decifrar (dado corrompido ou chave incorreta)", e);
+            throw new ChaveCriptografiaException(
+                    "Falha ao decifrar (dado corrompido ou chave incorreta). Confira se a CRYPTO_KEY atual corresponde à chave usada na gravação.", e);
         }
     }
 }

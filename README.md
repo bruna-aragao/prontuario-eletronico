@@ -1,7 +1,7 @@
-# Prontuário eletrônico (MVP) — Projeto de Programação
+# Prontuário Eletrônico e Apoio Clínico — Projeto de Programação
 
-Serviço REST em Java 17 + Spring Boot (`api/`). Cliente Swing em `desktop/` (veja a seção "Cliente desktop").
-**Todos os dados são fictícios.** Alertas são triagem simulada: não diagnosticam nem prescrevem.
+Serviço REST em Java 17 + Spring Boot 3.3.5 (`api/`) e Cliente Desktop moderno em Swing + FlatLaf (`desktop/`).
+Alertas são ferramentas de apoio à decisão clínica e não substituem avaliação nem diagnóstico médico.
 
 ## Maven Wrapper (não precisa instalar o Maven)
 Na raiz há o `pom.xml` agregador (módulos `api` e `desktop`) e o Maven Wrapper. Só é preciso ter o **JDK 17**; na primeira execução o wrapper baixa a versão certa do Maven sozinho.
@@ -15,7 +15,7 @@ Na raiz há o `pom.xml` agregador (módulos `api` e `desktop`) e o Maven Wrapper
 
 Os comandos com `mvn` dentro de `api/` e `desktop/`, mais abaixo, continuam valendo para quem tem o Maven instalado.
 
-## Executar (sem Docker: H2 em memória + 20 pacientes e 100 leituras fictícias)
+## Executar (sem Docker: H2 em memória para testes rápidos)
 ```
 cd api
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
@@ -36,6 +36,7 @@ Troque também `DB_PASSWORD` no `.env`.
 docker compose up -d
 cd api && mvn spring-boot:run
 ```
+Se a porta `5432` já estiver ocupada no computador, defina `DB_PORT=5434` no `.env` (ou antes dos comandos).
 A API lê o `.env` da raiz sozinha (`spring.config.import` no `application.yml`), então não é preciso `export`. Uma variável de ambiente com o mesmo nome tem prioridade sobre o `.env`.
 
 Cuidados para não perder dados:
@@ -57,60 +58,57 @@ As contas ficam na tabela `usuarios` com a senha em hash BCrypt (nunca em texto)
 
 | login | perfil | pode |
 |---|---|---|
-| bruna | RECEPCAO | cadastrar paciente, criar o acesso do paciente e cuidar da agenda (marcar, ver e cancelar consultas e exames). Não vê prontuário, sinais vitais nem alertas |
-| arthur | MEDICO | prontuário completo, notas decifradas, registrar exames (com arquivo)/receitas/atendimentos, sinais, alertas e agenda |
-| felipe | PACIENTE | ler o próprio histórico (exames e atendimentos, sem notas) e baixar o arquivo dos próprios exames; no perfil `dev` está ligado ao paciente nº 1 |
+| bruna | RECEPCAO | cadastrar paciente, criar o acesso do paciente e cuidar da agenda (marcar, ver, concluir e cancelar consultas/exames). Não vê prontuário, sinais vitais nem alertas |
+| arthur | MEDICO | prontuário completo (alergias, comorbidades, tipo sanguíneo, notas decifradas, exames com arquivo, receitas e atendimentos), sinais vitais + PA/IMC, alertas e agenda |
+| felipe | PACIENTE | ler o próprio histórico (exames, receitas e atendimentos, sem notas médicas), baixar anexos, ver seus sinais vitais/IMC, sua agenda e editar os próprios dados em **Meu Perfil & Senha** |
 
-Novos pacientes ganham acesso pela recepção: na Triagem inicial, preencha *Login* e *Senha* ao cadastrar, ou use **Criar acesso de paciente já cadastrado...**. Contas de recepção e médico novas só entram pela carga inicial (`UsuariosIniciais`), para a recepção não conseguir se dar permissões maiores. Login: 3 a 30 caracteres (letras minúsculas, números, ponto, hífen, sublinhado); senha: 6 a 72 caracteres. Endpoints: `POST /usuarios` (só RECEPCAO) e `PUT /me/senha` (qualquer usuário logado).
+Novos pacientes ganham acesso pelo próprio **autocadastro na tela inicial** (`POST /auth/registrar-paciente`, exclusivo do perfil PACIENTE) ou pela recepção (`POST /usuarios`). Contas de recepção e médico são criadas apenas na carga inicial pela TI. Login: 3 a 30 caracteres (letras minúsculas, números, `.`, `-`, `_`); senha: 6 a 72 caracteres. Endpoints de conta: `GET /me`, `PUT /me`, `PUT /me/senha`, `POST /auth/registrar-paciente` e `POST /usuarios` (só RECEPCAO).
 
 ## Exemplos
 ```
 curl -u bruna:senha123 -H 'Content-Type: application/json' \
-  -d '{"nome":"Maria Ficticia","dataNascimento":"1985-03-02"}' localhost:8080/pacientes
-curl -u bruna:senha123 -H 'Content-Type: application/json' \
-  -d '{"saturacaoO2":85}' localhost:8080/pacientes/1/sinais
+  -d '{"nome":"Maria Souza","dataNascimento":"1985-03-02"}' localhost:8080/pacientes
+curl -u arthur:senha123 -H 'Content-Type: application/json' \
+  -d '{"saturacaoO2":85,"pressaoSistolica":150,"pressaoDiastolica":95}' localhost:8080/pacientes/1/sinais
 curl -u arthur:senha123 localhost:8080/alertas
 ```
-## Regras de alerta (valores didáticos; unidades: bpm, %, °C)
-- LIMITES_VITAIS: FC > 120 ou < 50 → MEDIA; SpO2 < 92 → MEDIA, < 90 → ALTA; Temp ≥ 38,0 → MEDIA, ≥ 39,5 → ALTA
-- FEBRE_COM_TAQUICARDIA: Temp ≥ 38,0 e FC > 100 → ALTA
+## Regras de alerta (unidades: bpm, %, °C, mmHg, kg, cm)
+- `LIMITES_VITAIS`: FC > 120 ou < 50 → MEDIA; SpO2 < 92 → MEDIA, < 90 → ALTA; Temp ≥ 38,0 → MEDIA, ≥ 39,5 → ALTA
+- `FEBRE_COM_TAQUICARDIA`: Temp ≥ 38,0 e FC > 100 → ALTA
+- `PRESSAO_ARTERIAL`: PA ≥ 140/90 → MEDIA; PA ≥ 180/110 ou < 90/60 → ALTA
 
-## Cliente desktop (Swing)
-Com a API no ar (`mvn spring-boot:run "-Dspring-boot.run.profiles=dev"` na pasta `api`), abra **outro terminal**:
+## Cliente desktop (Swing + FlatLaf)
+Com a API no ar (`./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=dev`), abra **outro terminal**:
 ```
-cd desktop
-mvn test
-mvn compile exec:java
+./mvnw -pl desktop compile exec:java
 ```
-Outro endereço de API: `mvn compile exec:java "-Dexec.args=http://localhost:8080"`.
+Outro endereço de API: `./mvnw -pl desktop compile exec:java "-Dexec.args=http://localhost:8080"`.
 
-Entre com `bruna` (recepção), `arthur` (médico) ou `felipe` (paciente), senha inicial `senha123`. As abas mudam conforme o perfil:
+Na tela de entrada escolha seu perfil (**Sou Paciente**, **Recepção** ou **Médico**) ou use o autocadastro de paciente. As telas na barra lateral mudam conforme o perfil:
 | perfil | telas |
 |---|---|
-| RECEPCAO | Triagem inicial (cadastro do paciente) e Agenda |
-| MEDICO | Prontuário (histórico com notas, novo registro, arquivo do exame), Sinais vitais, Alertas, Agenda |
-| PACIENTE | Meu histórico (somente leitura, sem notas; baixa o arquivo dos exames) |
+| RECEPCAO | Triagem & Pacientes, Agenda de Consultas, Meu Perfil & Senha |
+| MEDICO | Prontuário Clínico (alergias, comorbidades, histórico, exames e receitas), Sinais Vitais & IMC, Painel de Alertas, Agenda Clínica, Meu Perfil & Senha |
+| PACIENTE | Histórico & Receitas (sem notas médicas), Meus Sinais Vitais, Minha Agenda, Meu Perfil & Senha |
 
 Alertas: o painel consulta a API a cada 5 segundos (polling) e informa quantos são novos.
 Todas as chamadas HTTP rodam fora da thread da tela (`SwingWorker`), então a janela não trava.
 
-Endpoints usados pela tela, além dos do contrato: `GET /me` (perfil de quem entrou) e `GET /pacientes` (lista, só recepção e médico).
-
-### Arquivos: CSV e configuração binária (desafio técnico)
-Os dados de exemplo estão em `dados/` (dicionário de dados e regras de geração em `dados/README.md`).
+### Arquivos: CSV e configuração binária
+Os dados de exemplo estão em `dados/` (dicionário de dados em `dados/README.md`).
 
 | onde | botão / menu | o que faz |
 |---|---|---|
-| Triagem inicial (recepção) | **Importar pacientes (CSV)** | lê `nome;data_nascimento;usuario`, cadastra pela API e mostra um resumo com as linhas rejeitadas e o motivo |
-| Sinais vitais (médico) | **Importar leituras (CSV)** | lê `paciente_id;frequencia_cardiaca;saturacao_o2;temperatura_c;medido_em`, registra cada leitura e informa quantos alertas surgiram |
-| Alertas (médico) | **Exportar CSV** | grava os alertas exibidos (UTF-8 com BOM, separador `;`, abre direto no Excel) |
+| Triagem & Pacientes (recepção) | **Importar pacientes (CSV)** | lê `nome;data_nascimento;usuario`, cadastra pela API e mostra um resumo com as linhas rejeitadas e o motivo |
+| Sinais Vitais & IMC (médico) | **Importar leituras (CSV)** | lê `paciente_id;frequencia_cardiaca;saturacao_o2;temperatura_c;medido_em`, registra cada leitura e informa quantos alertas surgiram |
+| Prontuário / Alertas / Agenda | **Exportar CSV** | grava histórico, alertas ou agenda em UTF-8 com BOM, separador `;` e proteção contra *CSV Formula Injection* |
 | Menu Sessão | **Configurações...** | endereço da API e intervalo de atualização dos alertas (2 a 60 s) |
 
 Para demonstrar: importe `dados/pacientes.csv` e `dados/leituras.csv`; depois tente `dados/pacientes_com_erros.csv` e `dados/leituras_com_erros.csv` para ver as linhas rejeitadas.
 
-**Configuração binária** (`config.bin`, em `~/.prontuario-eletronico/`; outro caminho com `-Dprontuario.config=...`): magia `0x50524346`, versão (int), endereço da API (UTF), intervalo (int) e último usuário (UTF). Nunca guarda senha. Grava em arquivo temporário e troca de forma atômica. Se o arquivo faltar, estiver corrompido ou tiver versão desconhecida, o programa abre com os padrões e avisa. Para demonstrar: altere o intervalo em Configurações, feche o programa e abra de novo; o valor e o último usuário voltam.
+**Configuração binária** (`config.bin`, em `~/.prontuario-eletronico/`; outro caminho com `-Dprontuario.config=...`): magia `0x50524346`, versão (int), endereço da API (UTF), intervalo (int) e último usuário (UTF). Nunca guarda senha. Grava em arquivo temporário e troca de forma atômica.
 
-Onde fica cada tipo de arquivo: o CSV e o `config.bin` estão no cliente (`desktop/.../files`), porque quem lê e grava esses arquivos é a tela. Na API, `api/.../files` tem o `ValidadorAnexo` (confere o arquivo do exame) e `api/.../integration` tem a fonte de leituras `FonteLeituras` com o adaptador `MonitorSimulado`, que gera as 100 leituras fictícias do perfil `dev` (as mesmas de `dados/leituras.csv`).
+Onde fica cada tipo de arquivo: o CSV e o `config.bin` estão no cliente (`desktop/.../files`), porque quem lê e grava esses arquivos é a tela. Na API, `api/.../files` tem o `ValidadorAnexo` (confere os *magic bytes* do anexo) e `api/.../integration` tem a fonte `FonteLeituras` com o adaptador `MonitorSimulado`, que gera a carga inicial do perfil `dev`.
 
 ### Agenda e arquivo do exame
 - **Agenda** (recepção e médico): consultas e exames marcados para pacientes. Endpoints `POST /agendamentos`, `GET /agendamentos?pacienteId=` (só futuros e não cancelados) e `PATCH /agendamentos/{id}/cancelar`. Recusa data/hora passada e dois agendamentos do mesmo paciente no mesmo horário. A agenda guarda só tipo, especialidade/nome do exame e horário, nenhum dado clínico.

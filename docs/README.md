@@ -1,6 +1,6 @@
 # Documentação do projeto
 
-Projeto de Programação, tema 1: Saúde, prontuário e triagem simulada.
+Projeto de Programação, tema 1: Saúde — Prontuário Eletrônico e Apoio Clínico.
 Equipe: Artur Rollemberg, Bruna Aragão e Felipe Bezerra.
 
 | Documento | Conteúdo | Pedido em |

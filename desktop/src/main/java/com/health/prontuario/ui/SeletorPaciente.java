@@ -1,38 +1,54 @@
 package com.health.prontuario.ui;
 
 import com.health.prontuario.client.ApiClient;
+import com.health.prontuario.client.PacienteDto;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.event.KeyEvent;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import java.awt.FlowLayout;
-import java.awt.event.KeyEvent;
 
-/** Linha "Paciente: [lista] [Atualizar lista]" usada no topo de várias abas. */
+/** Linha responsiva "Paciente: [lista flexível] [Recarregar pacientes]" usada no topo das abas. */
 public class SeletorPaciente extends JPanel {
 
-    private final ApiClient api;
-    private final ModeloPacientes modelo;
-    private final JButton atualizar = new JButton("Atualizar lista");
+    private final JButton atualizar = new BotaoSecundario("Recarregar pacientes");
 
     public SeletorPaciente(ApiClient api, ModeloPacientes modelo) {
-        super(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        this.api = api;
-        this.modelo = modelo;
+        super(new GridBagLayout());
+        setOpaque(false);
 
-        JComboBox<com.health.prontuario.client.PacienteDto> combo = new JComboBox<>(modelo);
-        combo.setPrototypeDisplayValue(new com.health.prontuario.client.PacienteDto(
-                9999, "Nome de paciente bem comprido para caber", null));
+        JComboBox<PacienteDto> combo = new JComboBox<>(modelo);
+        combo.setBackground(Tema.CARD);
+        combo.setPrototypeDisplayValue(new PacienteDto(9999, "Nome do paciente", null));
+        combo.setMinimumSize(new Dimension(180, 32));
         combo.getAccessibleContext().setAccessibleName("Paciente");
+
         JLabel rotulo = new JLabel("Paciente:");
+        rotulo.setFont(Tema.escolherFonte(Font.BOLD, 13));
+        rotulo.setForeground(Tema.TEXTO);
         rotulo.setLabelFor(combo);
         rotulo.setDisplayedMnemonic(KeyEvent.VK_P);
+
         atualizar.setMnemonic(KeyEvent.VK_U);
+        atualizar.setToolTipText("Recarregar a lista de pacientes cadastrados");
         atualizar.addActionListener(e -> recarregar(api, modelo, this));
 
-        add(rotulo);
-        add(combo);
-        add(atualizar);
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(2, 0, 2, 8);
+        c.gridy = 0;
+        c.gridx = 0; c.weightx = 0; c.fill = GridBagConstraints.NONE;
+        add(rotulo, c);
+
+        c.gridx = 1; c.weightx = 1.0; c.fill = GridBagConstraints.HORIZONTAL;
+        add(combo, c);
+
+        c.gridx = 2; c.weightx = 0; c.fill = GridBagConstraints.NONE; c.insets = new Insets(2, 0, 2, 0);
+        add(atualizar, c);
     }
 
     /** Busca a lista na API e atualiza o modelo compartilhado. */

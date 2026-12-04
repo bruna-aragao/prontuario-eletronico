@@ -6,7 +6,7 @@ spring:
     # Assim CRYPTO_KEY e DB_PASSWORD ficam fixos entre execuções. Variáveis de ambiente continuam tendo prioridade.
     import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/prontuario}
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5432}/prontuario}
     username: ${DB_USER:prontuario}
     password: ${DB_PASSWORD:prontuario}
   servlet:

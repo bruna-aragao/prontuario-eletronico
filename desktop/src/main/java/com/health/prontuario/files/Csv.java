@@ -6,6 +6,7 @@ import java.util.List;
 /**
  * Formato CSV do projeto: separador ";" (padrão do Excel em português), UTF-8,
  * campos com ";" ou aspas vão entre aspas duplas e aspas internas são dobradas ("").
+ * Inclui proteção contra CSV Injection (fórmulas iniciadas por =, +, -, @ ou tabulação).
  */
 public final class Csv {
 
@@ -58,12 +59,18 @@ public final class Csv {
         return campos;
     }
 
-    /** Prepara um valor para gravar: quebras de linha viram espaço e aspas protegem ";" e ". */
+    /** Prepara um valor para gravar: evita execução de fórmulas no Excel, limpa quebras e protege ";" e ". */
     public static String escapar(String valor) {
         if (valor == null) {
             return "";
         }
         String v = valor.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ');
+        if (!v.isEmpty()) {
+            char primeiro = v.charAt(0);
+            if (primeiro == '=' || primeiro == '+' || primeiro == '-' || primeiro == '@' || primeiro == '\t') {
+                v = "'" + v;
+            }
+        }
         if (v.indexOf(SEPARADOR) >= 0 || v.indexOf('"') >= 0) {
             return '"' + v.replace("\"", "\"\"") + '"';
         }

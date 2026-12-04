@@ -1,6 +1,7 @@
 package com.health.prontuario.service;
 
 import com.health.prontuario.dto.AlertaResponse;
+import com.health.prontuario.dto.SinalHistoricoResponse;
 import com.health.prontuario.dto.SinalRequest;
 import com.health.prontuario.dto.SinalResponse;
 import com.health.prontuario.model.Alerta;
@@ -12,6 +13,7 @@ import com.health.prontuario.repository.SinalVitalRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,16 +33,25 @@ public class SinalService {
         this.regras = regras;
     }
 
-    /** Registra a leitura e aplica todas as regras na hora (alerta síncrono, bem abaixo de 5 s). */
+    /** Registra a leitura e aplica todas as regras na hora (alerta síncrono). */
     @Transactional
     public SinalResponse registrar(Long pacienteId, SinalRequest req, String autor) {
-        if (req.frequenciaCardiaca() == null && req.saturacaoO2() == null && req.temperaturaC() == null) {
+        if (req.frequenciaCardiaca() == null && req.saturacaoO2() == null
+                && req.temperaturaC() == null && req.pressaoSistolica() == null
+                && req.pressaoDiastolica() == null && req.pesoKg() == null && req.alturaCm() == null) {
             throw new IllegalArgumentException("Informe ao menos um sinal vital");
+        }
+        if ((req.pressaoSistolica() == null) != (req.pressaoDiastolica() == null)) {
+            throw new IllegalArgumentException("Informe a pressão sistólica e a diastólica juntas.");
+        }
+        if (req.pressaoSistolica() != null && req.pressaoSistolica() <= req.pressaoDiastolica()) {
+            throw new IllegalArgumentException("A pressão sistólica deve ser maior que a pressão diastólica.");
         }
         Paciente p = pacienteService.buscar(pacienteId);
         Instant quando = req.medidoEm() != null ? req.medidoEm() : Instant.now();
         SinalVital s = sinais.save(new SinalVital(p, req.frequenciaCardiaca(), req.saturacaoO2(),
-                req.temperaturaC(), quando, autor));
+                req.temperaturaC(), req.pressaoSistolica(), req.pressaoDiastolica(),
+                req.pesoKg(), req.alturaCm(), quando, autor));
 
         List<AlertaResponse> gerados = new ArrayList<>();
         for (RegraAlerta regra : regras) {
@@ -50,5 +61,16 @@ public class SinalService {
             });
         }
         return new SinalResponse(s.getId(), p.getId(), s.getMedidoEm(), gerados);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SinalHistoricoResponse> listar(Long pacienteId, boolean medico, String login) {
+        Paciente p = pacienteService.buscar(pacienteId);
+        if (!medico && !login.equals(p.getUsuario())) {
+            throw new AccessDeniedException("Acesso restrito aos próprios sinais vitais");
+        }
+        return sinais.findByPacienteIdOrderByMedidoEmDesc(pacienteId).stream()
+                .map(SinalHistoricoResponse::de)
+                .toList();
     }
 }

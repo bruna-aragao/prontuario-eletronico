@@ -68,7 +68,7 @@ public class DadosIniciais implements CommandLineRunner {
         for (int i = 1; i <= 20; i++) {
             String usuario = (i == 1) ? "felipe" : null;   // paciente 1 é a conta felipe (ver UsuariosIniciais)
             pacientes.add(pacienteService.criar(new PacienteRequest(
-                    String.format("Paciente Fictício %02d", i),
+                    String.format("Paciente %02d", i),
                     LocalDate.of(1950 + rnd.nextInt(55), 1 + rnd.nextInt(12), 1 + rnd.nextInt(28)),
                     usuario)));
         }
@@ -82,10 +82,10 @@ public class DadosIniciais implements CommandLineRunner {
         }
         Long primeiro = pacientes.get(0).id();
         registroService.criar(primeiro, new RegistroRequest(TipoRegistro.EXAME, "Hemoglobina", "13.5", "g/dL",
-                "Nota fictícia: resultado dentro do esperado."), "arthur",
-                "hemoglobina-ficticia.pdf", PDF_FICTICIO);
+                "Resultado dentro dos valores de referência."), "arthur",
+                "hemoglobina-resultado.pdf", PDF_FICTICIO);
         registroService.criar(primeiro, new RegistroRequest(TipoRegistro.ATENDIMENTO, "Retorno de rotina",
-                "Paciente estável (dado fictício).", null, "Nota fictícia: manter acompanhamento."), "arthur", null, null);
+                "Paciente estável, sem intercorrências.", null, "Manter acompanhamento clínico."), "arthur", null, null);
         LocalDateTime amanha = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0);
         agendamentoService.criar(new AgendamentoRequest(pacientes.get(0).id(), TipoAgendamento.CONSULTA,
                 "Clínica geral", amanha.plusDays(2)), "bruna");

@@ -1,22 +1,28 @@
 package com.health.prontuario.ui;
 
+import com.health.prontuario.client.AlertaDto;
 import com.health.prontuario.client.ApiClient;
 import com.health.prontuario.client.ApiException;
+import com.health.prontuario.client.PacienteDto;
 import com.health.prontuario.files.ImportadorLeituras;
 import com.health.prontuario.files.LeituraCsv;
 import com.health.prontuario.files.Linha;
 import com.health.prontuario.files.LinhaRejeitada;
 import com.health.prontuario.files.ResultadoLeitura;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-import com.health.prontuario.client.AlertaDto;
-import com.health.prontuario.client.PacienteDto;
 import com.health.prontuario.util.Validacao;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.KeyEvent;
+import java.io.File;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -24,41 +30,57 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
-/** Registro de sinais vitais (recepção ou médico). A API aplica as regras e devolve os alertas. */
+/**
+ * Registro de sinais vitais completos e antropometria (IMC) organizado em grade responsiva.
+ */
 public class PainelSinais extends JPanel {
 
-    private record Leitura(Integer frequencia, Integer saturacao, Double temperatura) { }
+    private record Leitura(Integer frequencia, Integer saturacao, Double temperatura,
+                           Integer paSistolica, Integer paDiastolica, Double pesoKg, Double alturaCm) { }
 
     private final ApiClient api;
     private final ModeloPacientes modelo;
-    private final JTextField frequencia = new JTextField(6);
-    private final JTextField saturacao = new JTextField(6);
-    private final JTextField temperatura = new JTextField(6);
+    private final JTextField frequencia = new JTextField(8);
+    private final JTextField saturacao = new JTextField(8);
+    private final JTextField temperatura = new JTextField(8);
+    private final JTextField paSistolica = new JTextField(8);
+    private final JTextField paDiastolica = new JTextField(8);
+    private final JTextField pesoKg = new JTextField(8);
+    private final JTextField alturaCm = new JTextField(8);
     private final JButton registrar = new BotaoPrimario("Registrar e avaliar");
-    private final JButton importar = new JButton("Importar leituras (CSV)");
-    private final JTextArea resultado = new JTextArea(8, 40);
+    private final JButton importar = new BotaoSecundario("Importar leituras (CSV)");
+    private final JTextArea resultado = new JTextArea(7, 40);
 
     public PainelSinais(ApiClient api, ModeloPacientes modelo) {
-        super(new BorderLayout(8, 8));
+        super(new BorderLayout(10, 10));
         this.api = api;
         this.modelo = modelo;
+        setBackground(Tema.FUNDO);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Tema.estilizarCampos(frequencia, saturacao, temperatura, paSistolica, paDiastolica, pesoKg, alturaCm);
+        Tema.placeholder(frequencia, "Ex.: 72 (20–250)");
+        Tema.placeholder(saturacao, "Ex.: 98 (50–100)");
+        Tema.placeholder(temperatura, "Ex.: 36.5 (30–45)");
+        Tema.placeholder(paSistolica, "Ex.: 120");
+        Tema.placeholder(paDiastolica, "Ex.: 80");
+        Tema.placeholder(pesoKg, "Ex.: 70.5");
+        Tema.placeholder(alturaCm, "Ex.: 175");
 
-        JPanel topo = new JPanel();
-        topo.setLayout(new BoxLayout(topo, BoxLayout.Y_AXIS));
-        topo.add(new SeletorPaciente(api, modelo));
+        JPanel conteudo = new JPanel();
+        conteudo.setOpaque(false);
+        conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
 
-        JPanel campos = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        adicionar(campos, "Frequência cardíaca (bpm)", KeyEvent.VK_F, frequencia);
-        adicionar(campos, "Saturação de O₂ (%)", KeyEvent.VK_S, saturacao);
-        adicionar(campos, "Temperatura (°C)", KeyEvent.VK_T, temperatura);
-        registrar.setMnemonic(KeyEvent.VK_R);
-        registrar.addActionListener(e -> registrar());
-        campos.add(registrar);
-        topo.add(campos);
+        // 1. Cabeçalho: Seletor de paciente + Ação em lote CSV
+        JPanel barraTopo = new PainelCard(new GridBagLayout(), 10, 16);
+        barraTopo.setAlignmentX(LEFT_ALIGNMENT);
+        GridBagConstraints ct = new GridBagConstraints();
+        ct.gridy = 0; ct.insets = new Insets(0, 0, 0, 10);
+        ct.gridx = 0; ct.weightx = 1.0; ct.fill = GridBagConstraints.HORIZONTAL;
+        barraTopo.add(new SeletorPaciente(api, modelo), ct);
 
         importar.setMnemonic(KeyEvent.VK_I);
         importar.setToolTipText("Colunas: " + ImportadorLeituras.CABECALHO);
@@ -68,42 +90,114 @@ public class PainelSinais extends JPanel {
                 importar(f);
             }
         });
-        JPanel linhaImportar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        linhaImportar.add(importar);
-        linhaImportar.add(new JLabel("Cada linha traz o número do paciente (paciente_id)."));
-        topo.add(linhaImportar);
+        ct.gridx = 1; ct.weightx = 0; ct.fill = GridBagConstraints.NONE; ct.insets = new Insets(0, 0, 0, 0);
+        barraTopo.add(importar, ct);
+        conteudo.add(barraTopo);
+        conteudo.add(Box.createVerticalStrut(10));
 
-        JLabel dica = new JLabel("Preencha ao menos um sinal. Valores aceitos: 20 a 250 bpm, "
-                + "50 a 100 % e 30 a 45 °C. Dados fictícios.");
-        dica.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-        topo.add(dica);
-        topo.add(Box.createVerticalStrut(6));
-        add(topo, BorderLayout.NORTH);
+        // 2. Card de formulário organizado em 2 grupos alinhados
+        JPanel cardForm = new PainelCard(new GridBagLayout(), 16, 20);
+        cardForm.setAlignmentX(LEFT_ALIGNMENT);
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(4, 6, 4, 6);
+        c.anchor = GridBagConstraints.NORTHWEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1.0;
+
+        JLabel tit1 = new JLabel("Sinais Vitais Principais");
+        tit1.setFont(Tema.escolherFonte(Font.BOLD, 14));
+        tit1.setForeground(Tema.PRIMARIA_ESCURA);
+        c.gridx = 0; c.gridy = 0;
+        cardForm.add(tit1, c);
+
+        JPanel grupoVitais = new JPanel(new GridLayout(1, 3, 12, 0));
+        grupoVitais.setOpaque(false);
+        grupoVitais.add(Tema.campoComRotulo("Frequência cardíaca (bpm)", KeyEvent.VK_F, frequencia));
+        grupoVitais.add(Tema.campoComRotulo("Saturação de O₂ (%)", KeyEvent.VK_S, saturacao));
+        grupoVitais.add(Tema.campoComRotulo("Temperatura (°C)", KeyEvent.VK_T, temperatura));
+        c.gridy = 1;
+        cardForm.add(grupoVitais, c);
+
+        c.gridy = 2; c.insets = new Insets(10, 6, 6, 6);
+        cardForm.add(new JSeparator(), c);
+
+        JLabel tit2 = new JLabel("Pressão Arterial & Antropometria (Cálculo de IMC)");
+        tit2.setFont(Tema.escolherFonte(Font.BOLD, 14));
+        tit2.setForeground(Tema.PRIMARIA_ESCURA);
+        c.gridy = 3; c.insets = new Insets(2, 6, 4, 6);
+        cardForm.add(tit2, c);
+
+        JPanel grupoPaImc = new JPanel(new GridLayout(1, 4, 12, 0));
+        grupoPaImc.setOpaque(false);
+        grupoPaImc.add(Tema.campoComRotulo("PA Sistólica (mmHg)", KeyEvent.VK_P, paSistolica));
+        grupoPaImc.add(Tema.campoComRotulo("PA Diastólica (mmHg)", KeyEvent.VK_D, paDiastolica));
+        grupoPaImc.add(Tema.campoComRotulo("Peso (kg)", KeyEvent.VK_W, pesoKg));
+        grupoPaImc.add(Tema.campoComRotulo("Altura (cm)", KeyEvent.VK_A, alturaCm));
+        c.gridy = 4; c.insets = new Insets(4, 6, 6, 6);
+        cardForm.add(grupoPaImc, c);
+
+        JPanel rodapeForm = new JPanel(new BorderLayout(12, 0));
+        rodapeForm.setOpaque(false);
+        JLabel dica = new JLabel("<html>Informe ao menos um sinal ou medida. Alertas de pressão e IMC são avaliados automaticamente.</html>");
+        dica.setForeground(Tema.TEXTO_SUAVE);
+        dica.setFont(Tema.escolherFonte(Font.PLAIN, 12));
+        rodapeForm.add(dica, BorderLayout.CENTER);
+
+        registrar.setMnemonic(KeyEvent.VK_R);
+        registrar.addActionListener(e -> registrar());
+        JPanel wrapBtn = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        wrapBtn.setOpaque(false);
+        wrapBtn.add(registrar);
+        rodapeForm.add(wrapBtn, BorderLayout.EAST);
+
+        c.gridy = 5; c.insets = new Insets(10, 6, 2, 6);
+        cardForm.add(rodapeForm, c);
+        conteudo.add(cardForm);
+        conteudo.add(Box.createVerticalStrut(10));
+
+        // 3. Card de resultado
+        JPanel cardResultado = new PainelCard(new BorderLayout(8, 8), 14, 18);
+        cardResultado.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel tituloResultado = new JLabel("Resultado da Avaliação Clínica");
+        tituloResultado.setFont(Tema.escolherFonte(Font.BOLD, 15));
+        tituloResultado.setForeground(Tema.PRIMARIA_ESCURA);
+        cardResultado.add(tituloResultado, BorderLayout.NORTH);
 
         resultado.setEditable(false);
         resultado.setLineWrap(true);
         resultado.setWrapStyleWord(true);
-        resultado.setText("O resultado da triagem simulada aparece aqui.");
-        resultado.getAccessibleContext().setAccessibleName("Resultado da triagem");
-        add(new JScrollPane(resultado), BorderLayout.CENTER);
-    }
+        resultado.setBackground(new Color(0xF8FAFA));
+        resultado.setForeground(Tema.TEXTO);
+        resultado.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        resultado.setText("O resultado do registro de sinais vitais e eventuais alertas aparecerão aqui.");
+        resultado.getAccessibleContext().setAccessibleName("Resultado da avaliação");
+        JScrollPane scroll = new JScrollPane(resultado);
+        scroll.setBorder(BorderFactory.createLineBorder(Tema.BORDA));
+        scroll.setPreferredSize(new java.awt.Dimension(0, 170));
+        cardResultado.add(scroll, BorderLayout.CENTER);
+        conteudo.add(cardResultado);
 
-    private void adicionar(JPanel painel, String rotulo, int tecla, JTextField campo) {
-        JLabel l = new JLabel(rotulo);
-        l.setLabelFor(campo);
-        l.setDisplayedMnemonic(tecla);
-        painel.add(l);
-        painel.add(campo);
+        add(Tema.scrollLimpo(conteudo), BorderLayout.CENTER);
     }
 
     private Leitura lerCampos() {
         Integer fc = Validacao.inteiro("Frequência cardíaca", frequencia.getText(), 20, 250, "bpm");
         Integer spo2 = Validacao.inteiro("Saturação de O₂", saturacao.getText(), 50, 100, "%");
         Double temp = Validacao.decimal("Temperatura", temperatura.getText(), 30.0, 45.0, "°C");
-        if (fc == null && spo2 == null && temp == null) {
-            throw new IllegalArgumentException("Informe ao menos um sinal vital.");
+        Integer sis = Validacao.inteiro("Pressão sistólica", paSistolica.getText(), 50, 260, "mmHg");
+        Integer dia = Validacao.inteiro("Pressão diastólica", paDiastolica.getText(), 30, 160, "mmHg");
+        Double peso = Validacao.decimal("Peso", pesoKg.getText(), 1.0, 400.0, "kg");
+        Double alt = Validacao.decimal("Altura", alturaCm.getText(), 30.0, 250.0, "cm");
+        if ((sis == null) != (dia == null)) {
+            throw new IllegalArgumentException("Informe a pressão sistólica e a diastólica juntas.");
         }
-        return new Leitura(fc, spo2, temp);
+        if (sis != null && sis <= dia) {
+            throw new IllegalArgumentException("A pressão sistólica deve ser maior que a pressão diastólica.");
+        }
+        if (fc == null && spo2 == null && temp == null && sis == null && dia == null && peso == null && alt == null) {
+            throw new IllegalArgumentException("Informe ao menos um sinal vital ou medida antropométrica.");
+        }
+        return new Leitura(fc, spo2, temp, sis, dia, peso, alt);
     }
 
     private void registrar() {
@@ -122,11 +216,18 @@ public class PainelSinais extends JPanel {
         resultado.setText("Registrando...");
         Tarefas.executar(
                 () -> api.registrarSinal(paciente.id(), leitura.frequencia(), leitura.saturacao(),
-                        leitura.temperatura()),
+                        leitura.temperatura(), leitura.paSistolica(), leitura.paDiastolica(),
+                        leitura.pesoKg(), leitura.alturaCm(), null),
                 r -> {
                     StringBuilder sb = new StringBuilder("Leitura registrada para ")
                             .append(paciente.nome()).append(" às ")
-                            .append(Formatos.hora(Instant.now())).append(".\n\n");
+                            .append(Formatos.hora(Instant.now())).append(".\n");
+                    if (leitura.pesoKg() != null && leitura.alturaCm() != null) {
+                        double h = leitura.alturaCm() / 100.0;
+                        double imc = Math.round((leitura.pesoKg() / (h * h)) * 10.0) / 10.0;
+                        sb.append("IMC calculado: ").append(imc).append(" kg/m²\n");
+                    }
+                    sb.append("\n");
                     if (r.alertas().isEmpty()) {
                         sb.append("Nenhum alerta gerado.");
                     } else {
@@ -135,12 +236,15 @@ public class PainelSinais extends JPanel {
                             sb.append("• [").append(a.severidade()).append("] ")
                               .append(a.justificativa()).append("  (regra ").append(a.regra()).append(")\n");
                         }
-                        sb.append("\nTriagem simulada: não é diagnóstico.");
                     }
                     resultado.setText(sb.toString());
                     frequencia.setText("");
                     saturacao.setText("");
                     temperatura.setText("");
+                    paSistolica.setText("");
+                    paDiastolica.setText("");
+                    pesoKg.setText("");
+                    alturaCm.setText("");
                     frequencia.requestFocusInWindow();
                 },
                 e -> {

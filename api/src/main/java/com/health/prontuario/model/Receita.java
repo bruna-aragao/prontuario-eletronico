@@ -2,7 +2,7 @@ package com.health.prontuario.model;
 
 import jakarta.persistence.Entity;
 
-/** Registro de receita feita pelo médico. O sistema NÃO prescreve automaticamente. */
+/** Registro de receita feita pelo médico. Visível ao paciente no seu portal (sem nota clínica). */
 @Entity
 public class Receita extends RegistroClinico {
 
@@ -21,4 +21,5 @@ public class Receita extends RegistroClinico {
     @Override public TipoRegistro getTipo() { return TipoRegistro.RECEITA; }
     @Override public String getTitulo() { return medicamento; }
     @Override public String getDetalhe() { return posologia; }
+    @Override public boolean isVisivelAoPaciente() { return true; }
 }

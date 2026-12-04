@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
-  title: Prontuário eletrônico (MVP) — triagem simulada
-  version: 0.1.0
+  title: Prontuário Eletrônico e Apoio Clínico
+  version: 0.2.0
   description: |
     Projeto de Programação, tema 1 (Saúde). Serviço REST em Java 17 + Spring Boot.
-    Todos os dados são fictícios. Os alertas são triagem SIMULADA: não diagnosticam nem prescrevem.
-    Autenticação HTTP Basic em todas as rotas. Perfis: RECEPCAO, MEDICO e PACIENTE.
-    Unidades: frequência cardíaca em bpm, saturação de O2 em %, temperatura em °C.
+    Os alertas atuam como apoio clínico e não diagnosticam nem prescrevem.
+    Autenticação HTTP Basic em todas as rotas protegidas (exceto POST /auth/registrar-paciente). Perfis: RECEPCAO, MEDICO e PACIENTE.
+    Unidades: frequência cardíaca em bpm, saturação de O2 em %, temperatura em °C, pressão arterial em mmHg, peso em kg e altura em cm.
 servers:
   - url: http://localhost:8080
 security:

@@ -3,17 +3,25 @@ package com.health.prontuario.ui;
 import com.health.prontuario.client.AgendamentoDto;
 import com.health.prontuario.client.ApiClient;
 import com.health.prontuario.client.PacienteDto;
+import com.health.prontuario.files.ExportadorAgenda;
 import com.health.prontuario.util.Validacao;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.KeyEvent;
+import java.io.File;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -21,6 +29,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -29,8 +38,7 @@ import javax.swing.event.ListDataListener;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Agenda de consultas e exames (recepção e médico): mostra o que está agendado,
- * permite marcar e cancelar. Não mostra nenhum dado clínico.
+ * Agenda de consultas e exames organizada com lembretes 24h, rodapé limpo e formulário compacto de 4 colunas.
  */
 public class PainelAgenda extends JPanel {
 
@@ -42,60 +50,148 @@ public class PainelAgenda extends JPanel {
 
     private final ApiClient api;
     private final ModeloPacientes modelo;
+    private final Long pacienteFixo;
     private final JTable tabela = Tabelas.somenteLeitura("Paciente", "Tipo", "Especialidade / exame", "Data e hora");
     private final List<AgendamentoDto> exibidos = new ArrayList<>();
     private final JComboBox<Tipo> tipo = new JComboBox<>(new Tipo[] {
         new Tipo("CONSULTA", "Consulta"), new Tipo("EXAME", "Exame")});
-    private final JTextField descricao = new JTextField(24);
+    private final JTextField descricao = new JTextField(20);
     private final JTextField data = new JTextField(10);
-    private final JTextField hora = new JTextField(5);
+    private final JTextField hora = new JTextField(6);
     private final JButton agendar = new BotaoPrimario("Agendar");
-    private final JButton cancelar = new JButton("Cancelar agendamento selecionado");
-    private final JCheckBox soSelecionado = new JCheckBox("Mostrar só o paciente selecionado");
+    private final JButton cancelar = new BotaoSecundario("Cancelar selecionado");
+    private final JButton exportar = new BotaoSecundario("Exportar CSV");
+    private final JCheckBox soSelecionado = new JCheckBox("Só paciente selecionado");
     private final JLabel status = new JLabel(" ");
+    private final JLabel lembretes = new JLabel("Nenhum compromisso nas próximas 24 horas.");
     private int sequencia = 0;
 
+    /** Visão completa para Recepção e Médico. */
     public PainelAgenda(ApiClient api, ModeloPacientes modelo) {
-        super(new BorderLayout(8, 8));
+        this(api, modelo, null);
+    }
+
+    /** Visão somente leitura para o Portal do Paciente. */
+    public PainelAgenda(ApiClient api, long pacienteFixo) {
+        this(api, null, pacienteFixo);
+    }
+
+    private PainelAgenda(ApiClient api, ModeloPacientes modelo, Long pacienteFixo) {
+        super(new BorderLayout(10, 10));
         this.api = api;
         this.modelo = modelo;
+        this.pacienteFixo = pacienteFixo;
+        boolean somenteLeitura = (pacienteFixo != null);
+
+        setBackground(Tema.FUNDO);
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        Tema.estilizarCampos(descricao, data, hora);
+        Tema.placeholder(descricao, "Ex.: Cardiologia ou Hemograma");
+        Tema.placeholder(data, "dd/mm/aaaa");
+        Tema.placeholder(hora, "hh:mm");
         tabela.getAccessibleContext().setAccessibleName("Consultas e exames agendados");
-        tipo.setPrototypeDisplayValue(new Tipo("", "Consulta    "));
+        tabela.getColumnModel().getColumn(0).setPreferredWidth(180);
+        tabela.getColumnModel().getColumn(1).setPreferredWidth(95);
+        tabela.getColumnModel().getColumn(2).setPreferredWidth(220);
+        tabela.getColumnModel().getColumn(3).setPreferredWidth(140);
 
-        JPanel topo = new JPanel(new BorderLayout());
-        topo.add(new SeletorPaciente(api, modelo), BorderLayout.WEST);
-        soSelecionado.setMnemonic(KeyEvent.VK_S);
-        soSelecionado.addActionListener(e -> carregar());
-        topo.add(soSelecionado, BorderLayout.EAST);
-        add(topo, BorderLayout.NORTH);
+        JPanel topoGeral = new JPanel();
+        topoGeral.setOpaque(false);
+        topoGeral.setLayout(new BoxLayout(topoGeral, BoxLayout.Y_AXIS));
 
-        JPanel centro = new JPanel(new BorderLayout(4, 4));
-        centro.add(new JScrollPane(tabela), BorderLayout.CENTER);
-        JPanel rodape = new JPanel(new BorderLayout());
-        rodape.add(status, BorderLayout.CENTER);
-        cancelar.setMnemonic(KeyEvent.VK_C);
-        cancelar.addActionListener(e -> cancelarSelecionado());
-        JButton atualizar = new JButton("Atualizar agenda");
+        JPanel topo = new PainelCard(new GridBagLayout(), 10, 16);
+        topo.setAlignmentX(LEFT_ALIGNMENT);
+        GridBagConstraints ct = new GridBagConstraints();
+        ct.gridy = 0; ct.insets = new Insets(0, 0, 0, 10);
+        if (!somenteLeitura) {
+            ct.gridx = 0; ct.weightx = 1.0; ct.fill = GridBagConstraints.HORIZONTAL;
+            topo.add(new SeletorPaciente(api, modelo), ct);
+
+            soSelecionado.setOpaque(false);
+            soSelecionado.setFont(Tema.escolherFonte(Font.BOLD, 13));
+            soSelecionado.setMnemonic(KeyEvent.VK_S);
+            soSelecionado.addActionListener(e -> carregar());
+            ct.gridx = 1; ct.weightx = 0; ct.fill = GridBagConstraints.NONE; ct.insets = new Insets(0, 0, 0, 0);
+            topo.add(soSelecionado, ct);
+        } else {
+            JLabel titPac = new JLabel("Minhas Consultas e Exames Agendados");
+            titPac.setFont(Tema.escolherFonte(Font.BOLD, 16));
+            titPac.setForeground(Tema.PRIMARIA_ESCURA);
+            ct.gridx = 0; ct.weightx = 1.0; ct.fill = GridBagConstraints.HORIZONTAL;
+            topo.add(titPac, ct);
+        }
+        topoGeral.add(topo);
+        topoGeral.add(Box.createVerticalStrut(8));
+
+        JPanel cardLembrete = new PainelCard(new BorderLayout(12, 0), 10, 16, Tema.PRIMARIA_CLARA, Tema.PRIMARIA);
+        cardLembrete.setAlignmentX(LEFT_ALIGNMENT);
+        JLabel badgeLembrete = new JLabel("LEMBRETES (24H)");
+        badgeLembrete.setFont(Tema.escolherFonte(Font.BOLD, 11));
+        badgeLembrete.setForeground(Tema.PRIMARIA_ESCURA);
+        badgeLembrete.setOpaque(true);
+        badgeLembrete.setBackground(Tema.LIMA);
+        badgeLembrete.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        lembretes.setFont(Tema.escolherFonte(Font.BOLD, 13));
+        lembretes.setForeground(Tema.PRIMARIA_ESCURA);
+        cardLembrete.add(badgeLembrete, BorderLayout.WEST);
+        cardLembrete.add(lembretes, BorderLayout.CENTER);
+        topoGeral.add(cardLembrete);
+
+        add(topoGeral, BorderLayout.NORTH);
+
+        JPanel centro = new PainelCard(new BorderLayout(8, 8), 12, 14);
+        JScrollPane scroll = new JScrollPane(tabela);
+        scroll.setBorder(BorderFactory.createLineBorder(Tema.BORDA));
+        scroll.setMinimumSize(new Dimension(0, 170));
+        centro.add(scroll, BorderLayout.CENTER);
+
+        JPanel rodape = new JPanel(new BorderLayout(8, 6));
+        rodape.setOpaque(false);
+        status.setFont(Tema.escolherFonte(Font.PLAIN, 12));
+        status.setForeground(Tema.TEXTO_SUAVE);
+        rodape.add(status, BorderLayout.NORTH);
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        botoes.setOpaque(false);
+        exportar.addActionListener(e -> exportarCsv());
+        botoes.add(exportar);
+
+        if (!somenteLeitura) {
+            cancelar.setMnemonic(KeyEvent.VK_C);
+            cancelar.addActionListener(e -> cancelarSelecionado());
+            botoes.add(cancelar);
+        }
+
+        JButton atualizar = new BotaoSecundario("Atualizar");
         atualizar.setMnemonic(KeyEvent.VK_A);
         atualizar.addActionListener(e -> carregar());
-        JPanel botoes = new JPanel();
-        botoes.add(cancelar);
         botoes.add(atualizar);
-        rodape.add(botoes, BorderLayout.EAST);
-        centro.add(rodape, BorderLayout.SOUTH);
-        add(centro, BorderLayout.CENTER);
-        add(criarFormulario(), BorderLayout.SOUTH);
 
-        modelo.addListDataListener(new ListDataListener() {
-            @Override public void contentsChanged(ListDataEvent e) {
-                if (soSelecionado.isSelected()) {
-                    SwingUtilities.invokeLater(PainelAgenda.this::carregar);
+        rodape.add(botoes, BorderLayout.SOUTH);
+        centro.add(rodape, BorderLayout.SOUTH);
+
+        if (!somenteLeitura) {
+            JScrollPane formScroll = Tema.scrollLimpo(criarFormulario());
+            formScroll.setMinimumSize(new Dimension(0, 145));
+            JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, centro, formScroll);
+            split.setResizeWeight(0.65);
+            split.setBorder(BorderFactory.createEmptyBorder());
+            split.setOpaque(false);
+            split.setDividerSize(8);
+            add(split, BorderLayout.CENTER);
+
+            modelo.addListDataListener(new ListDataListener() {
+                @Override public void contentsChanged(ListDataEvent e) {
+                    if (soSelecionado.isSelected()) {
+                        SwingUtilities.invokeLater(PainelAgenda.this::carregar);
+                    }
                 }
-            }
-            @Override public void intervalAdded(ListDataEvent e) { }
-            @Override public void intervalRemoved(ListDataEvent e) { }
-        });
+                @Override public void intervalAdded(ListDataEvent e) { }
+                @Override public void intervalRemoved(ListDataEvent e) { }
+            });
+        } else {
+            add(centro, BorderLayout.CENTER);
+        }
     }
 
     @Override
@@ -105,35 +201,40 @@ public class PainelAgenda extends JPanel {
     }
 
     private JPanel criarFormulario() {
-        JPanel p = new JPanel(new GridBagLayout());
-        p.setBorder(BorderFactory.createTitledBorder("Novo agendamento para o paciente selecionado"));
+        JPanel p = new PainelCard(new GridBagLayout(), 14, 18);
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(3, 6, 3, 6);
-        c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(4, 6, 4, 6);
+        c.anchor = GridBagConstraints.NORTHWEST;
+        c.fill = GridBagConstraints.HORIZONTAL;
 
-        JLabel rTipo = rotulo("Tipo", KeyEvent.VK_T, tipo);
-        JLabel rDesc = rotulo("Especialidade ou nome do exame *", KeyEvent.VK_E, descricao);
-        JLabel rData = rotulo("Data * (dd/mm/aaaa)", KeyEvent.VK_D, data);
-        JLabel rHora = rotulo("Hora * (hh:mm)", KeyEvent.VK_H, hora);
-        c.gridx = 0; c.gridy = 0; p.add(rTipo, c);
-        c.gridx = 1; p.add(tipo, c);
-        c.gridx = 2; p.add(rDesc, c);
-        c.gridx = 3; p.add(descricao, c);
-        c.gridx = 0; c.gridy = 1; p.add(rData, c);
-        c.gridx = 1; p.add(data, c);
-        c.gridx = 2; p.add(rHora, c);
-        c.gridx = 3; p.add(hora, c);
+        JLabel cab = new JLabel("Novo agendamento para o paciente selecionado");
+        cab.setFont(Tema.escolherFonte(Font.BOLD, 15));
+        cab.setForeground(Tema.PRIMARIA_ESCURA);
+        c.gridx = 0; c.gridy = 0; c.gridwidth = 4; c.weightx = 1.0;
+        p.add(cab, c);
+
+        c.gridwidth = 1; c.gridy = 1;
+        c.gridx = 0; c.weightx = 0.20;
+        p.add(Tema.campoComRotulo("Tipo", KeyEvent.VK_T, tipo), c);
+
+        c.gridx = 1; c.weightx = 0.45;
+        p.add(Tema.campoComRotulo("Especialidade ou exame *", KeyEvent.VK_E, descricao), c);
+
+        c.gridx = 2; c.weightx = 0.20;
+        p.add(Tema.campoComRotulo("Data * (dd/mm/aaaa)", KeyEvent.VK_D, data), c);
+
+        c.gridx = 3; c.weightx = 0.15;
+        p.add(Tema.campoComRotulo("Hora * (hh:mm)", KeyEvent.VK_H, hora), c);
+
         agendar.setMnemonic(KeyEvent.VK_G);
         agendar.addActionListener(e -> agendar());
-        c.gridx = 3; c.gridy = 2; p.add(agendar, c);
-        return p;
-    }
+        JPanel barraAgendar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        barraAgendar.setOpaque(false);
+        barraAgendar.add(agendar);
+        c.gridx = 0; c.gridy = 2; c.gridwidth = 4; c.weightx = 1.0; c.insets = new Insets(8, 6, 0, 6);
+        p.add(barraAgendar, c);
 
-    private static JLabel rotulo(String texto, int tecla, java.awt.Component campo) {
-        JLabel l = new JLabel(texto);
-        l.setLabelFor(campo);
-        l.setDisplayedMnemonic(tecla);
-        return l;
+        return p;
     }
 
     private void agendar() {
@@ -188,10 +289,20 @@ public class PainelAgenda extends JPanel {
         }, e -> Mensagens.erro(this, e.getMessage()), cancelar);
     }
 
-    /** Recarrega a lista de agendamentos futuros (de todos ou só do paciente selecionado). */
+    private void exportarCsv() {
+        File destino = Arquivos.escolherParaSalvar(this, "Exportar agenda (CSV)", "agenda.csv");
+        if (destino == null) {
+            return;
+        }
+        List<AgendamentoDto> copia = new ArrayList<>(exibidos);
+        Tarefas.executar(() -> ExportadorAgenda.exportar(copia, destino),
+                n -> Mensagens.info(this, n + " agendamento(s) exportado(s) para " + destino.getName() + "."),
+                e -> Mensagens.erro(this, e.getMessage()), exportar);
+    }
+
     void carregar() {
-        Long id = null;
-        if (soSelecionado.isSelected()) {
+        Long id = pacienteFixo;
+        if (id == null && soSelecionado.isSelected()) {
             PacienteDto p = modelo.selecionado();
             if (p == null) {
                 exibir(List.of());
@@ -222,6 +333,27 @@ public class PainelAgenda extends JPanel {
             m.addRow(new Object[] {a.pacienteNome(), "CONSULTA".equals(a.tipo()) ? "Consulta" : "Exame",
                 a.descricao(), FORMATO.format(a.dataHora())});
         }
+        atualizarLembretes(lista);
         status.setText(lista.isEmpty() ? "Nenhuma consulta ou exame agendado." : lista.size() + " agendamento(s).");
+    }
+
+    private void atualizarLembretes(List<AgendamentoDto> lista) {
+        LocalDateTime agora = LocalDateTime.now();
+        LocalDateTime limite24h = agora.plusHours(24);
+        List<AgendamentoDto> proximos = lista.stream()
+                .filter(a -> !a.dataHora().isBefore(agora) && !a.dataHora().isAfter(limite24h))
+                .sorted(Comparator.comparing(AgendamentoDto::dataHora))
+                .toList();
+
+        if (proximos.isEmpty()) {
+            lembretes.setText("<html>Nenhum compromisso nas próximas 24 horas.</html>");
+            return;
+        }
+        AgendamentoDto primeiro = proximos.get(0);
+        String prefixo = proximos.size() == 1
+                ? "1 compromisso nas próximas 24h: "
+                : proximos.size() + " compromissos nas próximas 24h • Próximo: ";
+        lembretes.setText("<html>" + prefixo + "<b>" + primeiro.pacienteNome() + "</b> — "
+                + primeiro.descricao() + " (" + FORMATO.format(primeiro.dataHora()) + ")</html>");
     }
 }

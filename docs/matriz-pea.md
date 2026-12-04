@@ -1,6 +1,6 @@
 # Matriz de conferência do PEA (slides 21–24)
 
-Projeto 1 — Saúde: prontuário e triagem simulada (`prontuario-eletronico` / `com.health.prontuario`).
+Projeto 1 — Saúde: Prontuário Eletrônico e Apoio Clínico (`prontuario-eletronico` / `com.health.prontuario`).
 
 Como ler: **API** = `api/src/main/java/com/health/prontuario/...`, **Desktop** = `desktop/src/main/java/com/health/prontuario/...`.
 Testes da API ficam em `api/src/test/java/com/health/prontuario/` e os do desktop em `desktop/src/test/java/com/health/prontuario/<pacote>/`.
