@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM agregador da raiz: junta os dois módulos para compilar e testar tudo de uma vez
+  (./mvnw test). Não é "pai" de ninguém: api/ continua herdando do Spring Boot e desktop/
+  continua independente. Cada módulo ainda pode ser usado sozinho dentro da própria pasta.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.health</groupId>
+  <artifactId>prontuario-eletronico</artifactId>
+  <version>0.1.0</version>
+  <packaging>pom</packaging>
+  <name>Prontuário eletrônico (MVP)</name>
+
+  <modules>
+    <module>api</module>
+    <module>desktop</module>
+  </modules>
+</project>

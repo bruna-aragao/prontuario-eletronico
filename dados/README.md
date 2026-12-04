@@ -10,7 +10,7 @@
 | `leituras_com_erros.csv` | idem, para leituras | escrito à mão |
 
 ## Como foram gerados (regras e semente)
-`java GeradorDados.java` (Java 17+, dentro desta pasta) usa `java.util.Random` com **semente 42**, então o resultado é sempre o mesmo. É a mesma lógica do perfil `dev` da API.
+`java GeradorDados.java` (Java 17+, dentro desta pasta) usa `java.util.Random` com **semente 42**, então o resultado é sempre o mesmo. É a mesma lógica do perfil `dev` da API, onde as leituras vêm do adaptador `api/.../integration/MonitorSimulado` (o teste `MonitorSimuladoTest` confere que ele reproduz este CSV).
 
 - Pacientes: nome `Paciente Fictício NN` (NN de 01 a 20); data de nascimento sorteada entre 1950 e 2004 (ano, mês de 1 a 12, dia de 1 a 28).
 - Leituras: 100, uma a cada 10 minutos a partir de 2026-12-01T08:00:00Z, distribuídas em rodízio entre os 20 pacientes (`paciente_id` = posição + 1, de 1 a 20). Valores sorteados de forma uniforme:

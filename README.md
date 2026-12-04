@@ -3,6 +3,18 @@
 Serviço REST em Java 17 + Spring Boot (`api/`). Cliente Swing em `desktop/` (veja a seção "Cliente desktop").
 **Todos os dados são fictícios.** Alertas são triagem simulada: não diagnosticam nem prescrevem.
 
+## Maven Wrapper (não precisa instalar o Maven)
+Na raiz há o `pom.xml` agregador (módulos `api` e `desktop`) e o Maven Wrapper. Só é preciso ter o **JDK 17**; na primeira execução o wrapper baixa a versão certa do Maven sozinho.
+
+| | Linux/macOS/Git Bash | Windows (PowerShell) |
+|---|---|---|
+| testar tudo (API e desktop) | `./mvnw test` | `.\mvnw.cmd test` |
+| subir a API (perfil dev) | `./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=dev` | `.\mvnw.cmd -pl api spring-boot:run "-Dspring-boot.run.profiles=dev"` |
+| subir a API (PostgreSQL) | `./mvnw -pl api spring-boot:run` | `.\mvnw.cmd -pl api spring-boot:run` |
+| abrir o cliente desktop | `./mvnw -pl desktop compile exec:java` | `.\mvnw.cmd -pl desktop compile exec:java` |
+
+Os comandos com `mvn` dentro de `api/` e `desktop/`, mais abaixo, continuam valendo para quem tem o Maven instalado.
+
 ## Executar (sem Docker: H2 em memória + 20 pacientes e 100 leituras fictícias)
 ```
 cd api
@@ -98,7 +110,7 @@ Para demonstrar: importe `dados/pacientes.csv` e `dados/leituras.csv`; depois te
 
 **Configuração binária** (`config.bin`, em `~/.prontuario-eletronico/`; outro caminho com `-Dprontuario.config=...`): magia `0x50524346`, versão (int), endereço da API (UTF), intervalo (int) e último usuário (UTF). Nunca guarda senha. Grava em arquivo temporário e troca de forma atômica. Se o arquivo faltar, estiver corrompido ou tiver versão desconhecida, o programa abre com os padrões e avisa. Para demonstrar: altere o intervalo em Configurações, feche o programa e abra de novo; o valor e o último usuário voltam.
 
-Observação: o código de CSV e do arquivo binário está no cliente (`desktop/.../files`), não em `api/files` como sugere o guia; o pacote da API ficou só como marcador.
+Onde fica cada tipo de arquivo: o CSV e o `config.bin` estão no cliente (`desktop/.../files`), porque quem lê e grava esses arquivos é a tela. Na API, `api/.../files` tem o `ValidadorAnexo` (confere o arquivo do exame) e `api/.../integration` tem a fonte de leituras `FonteLeituras` com o adaptador `MonitorSimulado`, que gera as 100 leituras fictícias do perfil `dev` (as mesmas de `dados/leituras.csv`).
 
 ### Agenda e arquivo do exame
 - **Agenda** (recepção e médico): consultas e exames marcados para pacientes. Endpoints `POST /agendamentos`, `GET /agendamentos?pacienteId=` (só futuros e não cancelados) e `PATCH /agendamentos/{id}/cancelar`. Recusa data/hora passada e dois agendamentos do mesmo paciente no mesmo horário. A agenda guarda só tipo, especialidade/nome do exame e horário, nenhum dado clínico.

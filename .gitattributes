@@ -1,0 +1,5 @@
+# O mvnw é um script de shell: precisa ficar com quebra de linha LF, senão não roda no Linux/macOS
+# quando o arquivo é commitado a partir do Windows. Os .cmd ficam com CRLF.
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf

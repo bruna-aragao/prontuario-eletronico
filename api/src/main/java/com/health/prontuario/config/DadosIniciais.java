@@ -4,7 +4,8 @@ import com.health.prontuario.dto.AgendamentoRequest;
 import com.health.prontuario.dto.PacienteRequest;
 import com.health.prontuario.dto.PacienteResponse;
 import com.health.prontuario.dto.RegistroRequest;
-import com.health.prontuario.dto.SinalRequest;
+import com.health.prontuario.integration.FonteLeituras;
+import com.health.prontuario.integration.MonitorSimulado;
 import com.health.prontuario.model.TipoAgendamento;
 import com.health.prontuario.model.TipoRegistro;
 import com.health.prontuario.repository.PacienteRepository;
@@ -12,6 +13,7 @@ import com.health.prontuario.service.AgendamentoService;
 import com.health.prontuario.service.PacienteService;
 import com.health.prontuario.service.RegistroService;
 import com.health.prontuario.service.SinalService;
+import java.time.Duration;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -27,7 +29,8 @@ import org.springframework.stereotype.Component;
 /**
  * Dados 100% fictícios (perfil dev): 20 pacientes e 100 leituras.
  * Geração reprodutível: java.util.Random com semente fixa (42).
- * Intervalos: FC 60-139 bpm; SpO2 88-100 %; temperatura 35,5-40,4 °C; uma leitura a cada 10 min.
+ * Leituras geradas por integration/MonitorSimulado: FC 60-139 bpm; SpO2 88-100 %; temperatura 35,5-40,4 °C;
+ * uma leitura a cada 10 min.
  */
 @Component
 @Profile("dev")
@@ -69,14 +72,13 @@ public class DadosIniciais implements CommandLineRunner {
                     LocalDate.of(1950 + rnd.nextInt(55), 1 + rnd.nextInt(12), 1 + rnd.nextInt(28)),
                     usuario)));
         }
+        // As leituras vêm da fonte externa (pacote integration). O mesmo Random continua a sequência
+        // depois das datas de nascimento, então os valores são os mesmos de dados/leituras.csv.
         Instant inicio = Instant.now().minus(100 * 10L, ChronoUnit.MINUTES);
+        FonteLeituras monitor = new MonitorSimulado(rnd, inicio, Duration.ofMinutes(10));
         for (int i = 0; i < 100; i++) {
             Long id = pacientes.get(i % 20).id();
-            sinalService.registrar(id, new SinalRequest(
-                    60 + rnd.nextInt(80),
-                    88 + rnd.nextInt(13),
-                    35.5 + rnd.nextInt(50) / 10.0,
-                    inicio.plus(i * 10L, ChronoUnit.MINUTES)), "simulador");
+            sinalService.registrar(id, monitor.proximaLeitura(), monitor.nome());
         }
         Long primeiro = pacientes.get(0).id();
         registroService.criar(primeiro, new RegistroRequest(TipoRegistro.EXAME, "Hemoglobina", "13.5", "g/dL",

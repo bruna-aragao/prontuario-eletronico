@@ -166,7 +166,40 @@ classDiagram
     SinalService o-- "2" RegraAlerta : aplica todas
 ```
 
-## 3. Camadas da API
+## 3. Fonte de leituras (pacote `integration`)
+
+```mermaid
+classDiagram
+    class FonteLeituras {
+        <<interface>>
+        +nome() String
+        +proximaLeitura() SinalRequest
+    }
+    class MonitorSimulado {
+        -Random random
+        -Instant inicio
+        -Duration intervalo
+        -long geradas
+        +MonitorSimulado(random, inicio, intervalo)
+        +nome() String
+        +proximaLeitura() SinalRequest
+        +toString() String
+    }
+    class DadosIniciais {
+        +run(args)
+    }
+    class SinalService {
+        +registrar(pacienteId, SinalRequest, autor) SinalResponse
+    }
+
+    FonteLeituras <|.. MonitorSimulado
+    DadosIniciais --> FonteLeituras : 100 leituras (perfil dev)
+    DadosIniciais --> SinalService : registra cada leitura
+```
+
+Um monitor real seria outra classe que implementa `FonteLeituras`; `SinalService` e as regras não mudam.
+
+## 4. Camadas da API
 
 ```mermaid
 classDiagram
@@ -222,7 +255,7 @@ classDiagram
 
 Controllers só recebem e devolvem DTOs (`dto/`); erros viram respostas pelo `GlobalExceptionHandler`. A segurança (quem pode chamar cada rota) fica em `config/SecurityConfig`.
 
-## 4. Cliente desktop (Swing)
+## 5. Cliente desktop (Swing)
 
 ```mermaid
 classDiagram

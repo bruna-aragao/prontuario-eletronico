@@ -4,6 +4,7 @@ import com.health.prontuario.dto.RegistroRequest;
 import com.health.prontuario.dto.RegistroResponse;
 import com.health.prontuario.model.*;
 import com.health.prontuario.exception.RecursoNaoEncontradoException;
+import com.health.prontuario.files.ValidadorAnexo;
 import com.health.prontuario.repository.AnexoExameRepository;
 import com.health.prontuario.repository.RegistroClinicoRepository;
 import java.util.List;
