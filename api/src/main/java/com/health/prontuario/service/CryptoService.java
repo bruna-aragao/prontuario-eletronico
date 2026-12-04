@@ -23,11 +23,16 @@ public class CryptoService {
     private final SecureRandom random = new SecureRandom();
 
     public CryptoService(@Value("${app.crypto.key}") String chaveBase64) {
+        if (chaveBase64 == null || chaveBase64.isBlank()) {
+            throw new IllegalStateException("CRYPTO_KEY não definida. Gere a chave UMA vez e salve no arquivo .env "
+                    + "da raiz (veja o README). Trocar a chave impede de ler notas e exames já gravados.");
+        }
         byte[] bytes;
         try {
-            bytes = Base64.getDecoder().decode(chaveBase64);
+            bytes = Base64.getDecoder().decode(chaveBase64.trim());
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("app.crypto.key deve estar em Base64", e);
+            throw new IllegalStateException("app.crypto.key (CRYPTO_KEY) deve estar em Base64; "
+                    + "confira o valor no .env", e);
         }
         if (bytes.length != 32) {
             throw new IllegalStateException("app.crypto.key deve ter 32 bytes (AES-256)");

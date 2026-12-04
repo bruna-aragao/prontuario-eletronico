@@ -1,6 +1,10 @@
 spring:
   application:
     name: prontuario-eletronico
+  config:
+    # Lê o .env da raiz do projeto (o mesmo que o docker compose usa), rodando a partir de api/ ou da raiz.
+    # Assim CRYPTO_KEY e DB_PASSWORD ficam fixos entre execuções. Variáveis de ambiente continuam tendo prioridade.
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/prontuario}
     username: ${DB_USER:prontuario}
@@ -15,6 +19,6 @@ spring:
       ddl-auto: update
 app:
   crypto:
-    key: ${CRYPTO_KEY}          # Base64 de 32 bytes (AES-256). Nunca versionar a chave real.
+    key: ${CRYPTO_KEY:}         # Base64 de 32 bytes (AES-256), gerada UMA vez e guardada no .env. Nunca versionar.
   usuarios:
     senha-inicial: ${SENHA_INICIAL:senha123}   # só para a 1ª execução; troque em Sessão > Alterar senha

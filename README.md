@@ -8,12 +8,30 @@ Serviço REST em Java 17 + Spring Boot (`api/`). Cliente Swing em `desktop/` (ve
 cd api
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
-## Executar com PostgreSQL
+## Executar com PostgreSQL (os dados ficam salvos entre execuções)
+O perfil `dev` usa H2 **em memória**: ao reiniciar a API, tudo o que foi cadastrado some. Para guardar os dados, use o PostgreSQL.
+
+**Uma vez só** (primeira vez na máquina):
+```
+cp .env.example .env
+openssl rand -base64 32      # cole o resultado em CRYPTO_KEY no .env
+```
+No PowerShell, para gerar a chave: `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`.
+Troque também `DB_PASSWORD` no `.env`.
+
+**Sempre** que for rodar:
 ```
 docker compose up -d
-export CRYPTO_KEY=$(openssl rand -base64 32)
 cd api && mvn spring-boot:run
 ```
+A API lê o `.env` da raiz sozinha (`spring.config.import` no `application.yml`), então não é preciso `export`. Uma variável de ambiente com o mesmo nome tem prioridade sobre o `.env`.
+
+Cuidados para não perder dados:
+- **Não troque a `CRYPTO_KEY`** depois de gravar dados. As notas clínicas e os arquivos de exame são cifrados com ela; com outra chave eles não abrem mais (o cadastro dos pacientes continua, mas o prontuário fica ilegível).
+- O banco fica no volume `pgdata`. `docker compose down` e `up` mantêm os dados; **`docker compose down -v` apaga o volume** e o banco volta vazio.
+- A `DB_PASSWORD` só é aplicada quando o volume é criado. Se mudá-la depois, apague o volume (`down -v`) ou volte a senha antiga.
+
+Teste rápido de persistência: cadastre um paciente, pare a API (Ctrl+C), rode `mvn spring-boot:run` de novo e confira que ele continua na lista (e que o prontuário com nota/exame ainda abre).
 ## Testes
 ```
 cd api && mvn test

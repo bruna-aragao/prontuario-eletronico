@@ -7,3 +7,10 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-prontuario}
     ports:
       - "5432:5432"
+    volumes:
+      # Volume nomeado: os dados sobrevivem a "docker compose down" e "up".
+      # Só "docker compose down -v" apaga o banco.
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
