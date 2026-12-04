@@ -3,6 +3,8 @@ package com.health.prontuario.service;
 import com.health.prontuario.dto.RegistroRequest;
 import com.health.prontuario.dto.RegistroResponse;
 import com.health.prontuario.model.*;
+import com.health.prontuario.exception.RecursoNaoEncontradoException;
+import com.health.prontuario.repository.AnexoExameRepository;
 import com.health.prontuario.repository.RegistroClinicoRepository;
 import java.util.List;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,18 +16,37 @@ public class RegistroService {
 
     private final PacienteService pacienteService;
     private final RegistroClinicoRepository registros;
+    private final AnexoExameRepository anexos;
     private final CryptoService cripto;
 
     public RegistroService(PacienteService pacienteService, RegistroClinicoRepository registros,
-                           CryptoService cripto) {
+                           AnexoExameRepository anexos, CryptoService cripto) {
+        this.anexos = anexos;
         this.pacienteService = pacienteService;
         this.registros = registros;
         this.cripto = cripto;
     }
 
+    /** Arquivo baixado: nome, tipo e conteúdo já decifrado. */
+    public record ArquivoAnexo(String nome, String tipo, byte[] conteudo) { }
+
+    /**
+     * Cria o registro. Exame exige o arquivo (PDF, PNG ou JPG); os outros tipos não aceitam anexo.
+     */
     @Transactional
-    public RegistroResponse criar(Long pacienteId, RegistroRequest req, String responsavel) {
+    public RegistroResponse criar(Long pacienteId, RegistroRequest req, String responsavel,
+                                  String nomeArquivo, byte[] conteudoArquivo) {
         Paciente p = pacienteService.buscar(pacienteId);
+        boolean veioArquivo = conteudoArquivo != null && conteudoArquivo.length > 0
+                || nomeArquivo != null && !nomeArquivo.isBlank();
+        if (req.tipo() == TipoRegistro.EXAME && !veioArquivo) {
+            throw new IllegalArgumentException("O exame precisa do arquivo anexo (PDF, PNG ou JPG).");
+        }
+        if (req.tipo() != TipoRegistro.EXAME && veioArquivo) {
+            throw new IllegalArgumentException("Só exames aceitam arquivo anexo.");
+        }
+        ValidadorAnexo.Anexo anexo = req.tipo() == TipoRegistro.EXAME
+                ? ValidadorAnexo.validar(nomeArquivo, conteudoArquivo) : null;
         String nota = (req.nota() == null || req.nota().isBlank()) ? null : cripto.cifrar(req.nota());
 
         RegistroClinico r = switch (req.tipo()) {
@@ -38,7 +59,13 @@ public class RegistroService {
             case RECEITA -> new Receita(p, responsavel, nota, req.titulo(), req.detalhe());
             case ATENDIMENTO -> new Atendimento(p, responsavel, nota, req.titulo(), req.detalhe());
         };
-        return RegistroResponse.de(registros.save(r), req.nota());
+        RegistroClinico salvo = registros.save(r);
+        if (anexo != null) {
+            Exame exame = (Exame) salvo;
+            exame.registrarAnexo(anexo.nome(), anexo.tipo(), anexo.conteudo().length);
+            anexos.save(new AnexoExame(exame, cripto.cifrarBytes(anexo.conteudo())));
+        }
+        return RegistroResponse.de(salvo, req.nota());
     }
 
     /**
@@ -56,5 +83,23 @@ public class RegistroService {
                 .map(r -> RegistroResponse.de(r,
                         medico && r.getNotaCifrada() != null ? cripto.decifrar(r.getNotaCifrada()) : null))
                 .toList();
+    }
+
+    /** Arquivo do exame. MEDICO vê qualquer um; PACIENTE só os do próprio prontuário. */
+    @Transactional(readOnly = true)
+    public ArquivoAnexo baixarAnexo(Long pacienteId, Long registroId, boolean medico, String login) {
+        Paciente p = pacienteService.buscar(pacienteId);
+        if (!medico && !login.equals(p.getUsuario())) {
+            throw new AccessDeniedException("Acesso restrito ao próprio histórico");
+        }
+        RegistroClinico r = registros.findById(registroId)
+                .filter(x -> x.getPaciente().getId().equals(pacienteId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Registro " + registroId + " não encontrado"));
+        if (!(r instanceof Exame exame) || exame.getAnexoNome() == null) {
+            throw new RecursoNaoEncontradoException("Este registro não tem arquivo anexo");
+        }
+        AnexoExame a = anexos.findByExameId(registroId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Arquivo do exame não encontrado"));
+        return new ArquivoAnexo(exame.getAnexoNome(), exame.getAnexoTipo(), cripto.decifrarBytes(a.getConteudoCifrado()));
     }
 }

@@ -7,6 +7,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -27,6 +29,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponse> requisicaoInvalida(Exception e) {
         String msg = (e instanceof IllegalArgumentException) ? e.getMessage() : "Corpo da requisição ilegível";
         return resposta(HttpStatus.BAD_REQUEST, msg, List.of());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErroResponse> arquivoGrande(MaxUploadSizeExceededException e) {
+        return resposta(HttpStatus.BAD_REQUEST, "O arquivo do exame passa de 5 MB. Anexe um arquivo menor.", List.of());
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErroResponse> parteFaltando(MissingServletRequestPartException e) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição incompleta: falta a parte \"" + e.getRequestPartName() + "\".", List.of());
     }
 
     private ResponseEntity<ErroResponse> resposta(HttpStatus s, String msg, List<String> det) {

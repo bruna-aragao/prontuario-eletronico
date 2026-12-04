@@ -5,6 +5,7 @@ import com.health.prontuario.dto.PacienteResponse;
 import com.health.prontuario.exception.RecursoNaoEncontradoException;
 import com.health.prontuario.model.Paciente;
 import com.health.prontuario.repository.PacienteRepository;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,17 @@ public class PacienteService {
         }
         Paciente p = pacientes.save(new Paciente(req.nome(), req.dataNascimento(), req.usuario()));
         return PacienteResponse.de(p);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PacienteResponse> listar() {
+        return pacientes.findAllByOrderByNomeAsc().stream().map(PacienteResponse::de).toList();
+    }
+
+    /** Id do prontuário ligado ao login do paciente, ou null se ainda não houver vínculo. */
+    @Transactional(readOnly = true)
+    public Long idPorUsuario(String login) {
+        return pacientes.findByUsuario(login).map(Paciente::getId).orElse(null);
     }
 
     public Paciente buscar(Long id) {

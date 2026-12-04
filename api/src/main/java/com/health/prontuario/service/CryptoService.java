@@ -12,7 +12,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Cifra/decifra notas clínicas com AES-256/GCM. Formato: Base64( IV[12] + cifrado+tag ). */
+/** Cifra/decifra notas clínicas e anexos de exames com AES-256/GCM. Formato: Base64( IV[12] + cifrado+tag ). */
 @Service
 public class CryptoService {
 
@@ -47,6 +47,35 @@ public class CryptoService {
             return Base64.getEncoder().encodeToString(buf.array());
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Falha ao cifrar", e);
+        }
+    }
+
+    /** Cifra bytes (anexos de exames). Formato: IV[12] + cifrado+tag. */
+    public byte[] cifrarBytes(byte[] dados) {
+        try {
+            byte[] iv = new byte[IV_BYTES];
+            random.nextBytes(iv);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, iv));
+            byte[] cifrado = c.doFinal(dados);
+            return ByteBuffer.allocate(iv.length + cifrado.length).put(iv).put(cifrado).array();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Falha ao cifrar", e);
+        }
+    }
+
+    public byte[] decifrarBytes(byte[] tudo) {
+        try {
+            ByteBuffer buf = ByteBuffer.wrap(tudo);
+            byte[] iv = new byte[IV_BYTES];
+            buf.get(iv);
+            byte[] cifrado = new byte[buf.remaining()];
+            buf.get(cifrado);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, chave, new GCMParameterSpec(TAG_BITS, iv));
+            return c.doFinal(cifrado);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            throw new IllegalStateException("Falha ao decifrar (dado corrompido ou chave incorreta)", e);
         }
     }
 

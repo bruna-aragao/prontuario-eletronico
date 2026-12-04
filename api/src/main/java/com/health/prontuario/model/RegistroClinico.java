@@ -40,6 +40,10 @@ public abstract class RegistroClinico {
 
     public String getUnidade() { return null; }
 
+    /** Só exames têm anexo; os demais tipos devolvem null. */
+    public String getAnexoNome() { return null; }
+    public Long getAnexoTamanho() { return null; }
+
     /** Polimorfismo: define o que o perfil PACIENTE enxerga no histórico. */
     public boolean isVisivelAoPaciente() { return false; }
 

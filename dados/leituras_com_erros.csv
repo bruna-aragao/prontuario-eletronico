@@ -1,0 +1,6 @@
+paciente_id;frequencia_cardiaca;saturacao_o2;temperatura_c;medido_em
+1;80;85;36,6;2026-12-02T09:00:00Z
+2;300;98;36,5;
+3;;;;
+abc;80;98;36,5;
+4;75;97;40,2;ontem

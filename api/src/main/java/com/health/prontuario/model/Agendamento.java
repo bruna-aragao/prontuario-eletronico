@@ -1,0 +1,75 @@
+package com.health.prontuario.model;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.time.LocalDateTime;
+
+/** Consulta ou exame marcado para um paciente (horário local da clínica, sem fuso). */
+@Entity
+@Table(name = "agendamentos")
+public class Agendamento {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "paciente_id")
+    private Paciente paciente;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoAgendamento tipo;
+
+    /** Especialidade da consulta ou nome do exame. Não é dado clínico: só o que a recepção precisa saber. */
+    @Column(nullable = false, length = 100)
+    private String descricao;
+
+    @Column(nullable = false)
+    private LocalDateTime dataHora;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private StatusAgendamento status = StatusAgendamento.AGENDADO;
+
+    @Column(nullable = false)
+    private String criadoPor;
+
+    @Column(nullable = false)
+    private Instant criadoEm = Instant.now();
+
+    protected Agendamento() { }
+
+    public Agendamento(Paciente paciente, TipoAgendamento tipo, String descricao,
+                       LocalDateTime dataHora, String criadoPor) {
+        if (paciente == null || tipo == null || dataHora == null) {
+            throw new IllegalArgumentException("Paciente, tipo e data/hora são obrigatórios");
+        }
+        if (descricao == null || descricao.isBlank()) {
+            throw new IllegalArgumentException("Informe a descrição (especialidade ou nome do exame)");
+        }
+        if (descricao.trim().length() > 100) {
+            throw new IllegalArgumentException("A descrição deve ter no máximo 100 caracteres");
+        }
+        this.paciente = paciente;
+        this.tipo = tipo;
+        this.descricao = descricao.trim();
+        this.dataHora = dataHora;
+        this.criadoPor = criadoPor;
+    }
+
+    public void cancelar() {
+        if (status == StatusAgendamento.CANCELADO) {
+            throw new IllegalArgumentException("Este agendamento já está cancelado.");
+        }
+        this.status = StatusAgendamento.CANCELADO;
+    }
+
+    public Long getId() { return id; }
+    public Paciente getPaciente() { return paciente; }
+    public TipoAgendamento getTipo() { return tipo; }
+    public String getDescricao() { return descricao; }
+    public LocalDateTime getDataHora() { return dataHora; }
+    public StatusAgendamento getStatus() { return status; }
+    public String getCriadoPor() { return criadoPor; }
+}

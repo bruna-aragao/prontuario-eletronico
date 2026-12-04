@@ -34,6 +34,14 @@ public class Paciente {
         this.usuario = (usuario == null || usuario.isBlank()) ? null : usuario.trim();
     }
 
+    /** Liga o prontuário ao login de uma conta PACIENTE. */
+    public void vincularUsuario(String login) {
+        if (login == null || login.isBlank()) {
+            throw new IllegalArgumentException("Login inválido");
+        }
+        this.usuario = login.trim();
+    }
+
     public Long getId() { return id; }
     public String getNome() { return nome; }
     public LocalDate getDataNascimento() { return dataNascimento; }

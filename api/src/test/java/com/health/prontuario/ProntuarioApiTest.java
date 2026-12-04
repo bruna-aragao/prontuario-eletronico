@@ -40,16 +40,22 @@ class ProntuarioApiTest {
         if (usuario != null) {
             body.put("usuario", usuario);
         }
-        String json = mvc.perform(post("/pacientes").with(httpBasic("recepcao", SENHA))
+        String json = mvc.perform(post("/pacientes").with(httpBasic("bruna", SENHA))
                         .contentType(MediaType.APPLICATION_JSON).content(body.toString()))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return om.readTree(json).get("id").asLong();
     }
 
+    static final byte[] PDF = "%PDF-1.4 exame ficticio".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+    /** Exame com o arquivo obrigatório (multipart: parte "registro" em JSON e parte "anexo"). */
     private void registrarNota(long id, String nota) throws Exception {
-        String body = "{\"tipo\":\"EXAME\",\"titulo\":\"Glicemia\",\"detalhe\":\"90\",\"unidade\":\"mg/dL\",\"nota\":\"" + nota + "\"}";
-        mvc.perform(post("/pacientes/" + id + "/registros").with(httpBasic("medico", SENHA))
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+        String json = "{\"tipo\":\"EXAME\",\"titulo\":\"Glicemia\",\"detalhe\":\"90\",\"unidade\":\"mg/dL\",\"nota\":\"" + nota + "\"}";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/pacientes/" + id + "/registros")
+                        .file(new org.springframework.mock.web.MockMultipartFile("registro", "", "application/json", json.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                        .file(new org.springframework.mock.web.MockMultipartFile("anexo", "glicemia.pdf", "application/pdf", PDF))
+                        .with(httpBasic("arthur", SENHA)))
                 .andExpect(status().isCreated());
     }
 
@@ -62,10 +68,10 @@ class ProntuarioApiTest {
     void leitorNaoAlteraRegistros() throws Exception {
         long id = criarPaciente(null);
         String body = "{\"tipo\":\"RECEITA\",\"titulo\":\"X\",\"detalhe\":\"Y\"}";
-        mvc.perform(post("/pacientes/" + id + "/registros").with(httpBasic("paciente", SENHA))
+        mvc.perform(post("/pacientes/" + id + "/registros").with(httpBasic("felipe", SENHA))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/pacientes").with(httpBasic("paciente", SENHA))
+        mvc.perform(post("/pacientes").with(httpBasic("felipe", SENHA))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"X\",\"dataNascimento\":\"2000-01-01\"}"))
                 .andExpect(status().isForbidden());
@@ -83,29 +89,34 @@ class ProntuarioApiTest {
         }
         assertTrue(registros.findAll().stream().anyMatch(r -> r.getNotaCifrada() != null));
 
-        mvc.perform(get("/pacientes/" + id + "/historico").with(httpBasic("medico", SENHA)))
+        mvc.perform(get("/pacientes/" + id + "/historico").with(httpBasic("arthur", SENHA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nota").value("Segredo clinico ABC"));
     }
 
     @Test
     void pacienteVeSoOProprioHistoricoSemNotas() throws Exception {
-        long meu = criarPaciente("paciente");
+        long meu = criarPaciente("felipe");
         long outro = criarPaciente(null);
         registrarNota(meu, "Nota privada QWE");
 
-        mvc.perform(get("/pacientes/" + meu + "/historico").with(httpBasic("paciente", SENHA)))
+        mvc.perform(get("/me").with(httpBasic("felipe", SENHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.perfil").value("PACIENTE"))
+                .andExpect(jsonPath("$.pacienteId").value(meu));
+
+        mvc.perform(get("/pacientes/" + meu + "/historico").with(httpBasic("felipe", SENHA)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Nota privada"))))
                 .andExpect(jsonPath("$[0].titulo").value("Glicemia"));
-        mvc.perform(get("/pacientes/" + outro + "/historico").with(httpBasic("paciente", SENHA)))
+        mvc.perform(get("/pacientes/" + outro + "/historico").with(httpBasic("felipe", SENHA)))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void sinalCriticoGeraAlertaComJustificativaEApareceNaLista() throws Exception {
         long id = criarPaciente(null);
-        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("recepcao", SENHA))
+        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("arthur", SENHA))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"saturacaoO2\":85,\"frequenciaCardiaca\":80}"))
                 .andExpect(status().isCreated())
@@ -113,7 +124,7 @@ class ProntuarioApiTest {
                 .andExpect(jsonPath("$.alertas[0].severidade").value("ALTA"))
                 .andExpect(jsonPath("$.alertas[0].justificativa").value(containsString("85")));
 
-        mvc.perform(get("/alertas").param("pacienteId", String.valueOf(id)).with(httpBasic("medico", SENHA)))
+        mvc.perform(get("/alertas").param("pacienteId", String.valueOf(id)).with(httpBasic("arthur", SENHA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
     }
@@ -121,7 +132,7 @@ class ProntuarioApiTest {
     @Test
     void sinalNormalNaoGeraAlerta() throws Exception {
         long id = criarPaciente(null);
-        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("recepcao", SENHA))
+        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("arthur", SENHA))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"saturacaoO2\":98,\"frequenciaCardiaca\":75,\"temperaturaC\":36.6}"))
                 .andExpect(status().isCreated())
@@ -131,15 +142,36 @@ class ProntuarioApiTest {
     @Test
     void entradasInvalidasRetornam400ComMensagem() throws Exception {
         long id = criarPaciente(null);
-        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("recepcao", SENHA))
+        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("arthur", SENHA))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"saturacaoO2\":150}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detalhes[0]").value(containsString("saturacaoO2")));
-        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("recepcao", SENHA))
+        mvc.perform(post("/pacientes/" + id + "/sinais").with(httpBasic("arthur", SENHA))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/pacientes/999999/sinais").with(httpBasic("recepcao", SENHA))
+        mvc.perform(post("/pacientes/999999/sinais").with(httpBasic("arthur", SENHA))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"saturacaoO2\":95}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void meInformaOPerfilDeQuemEstaLogado() throws Exception {
+        mvc.perform(get("/me").with(httpBasic("arthur", SENHA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.perfil").value("MEDICO"))
+                .andExpect(jsonPath("$.login").value("arthur"));
+        mvc.perform(get("/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void listaDePacientesSoParaRecepcaoEMedico() throws Exception {
+        long id = criarPaciente(null);
+        mvc.perform(get("/pacientes").with(httpBasic("bruna", SENHA)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"id\":" + id)));
+        mvc.perform(get("/pacientes").with(httpBasic("arthur", SENHA)))
+                .andExpect(status().isOk());
+        mvc.perform(get("/pacientes").with(httpBasic("felipe", SENHA)))
+                .andExpect(status().isForbidden());
     }
 }

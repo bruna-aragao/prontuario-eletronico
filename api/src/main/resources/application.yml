@@ -5,6 +5,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/prontuario}
     username: ${DB_USER:prontuario}
     password: ${DB_PASSWORD:prontuario}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     open-in-view: false
     hibernate:
@@ -13,4 +17,4 @@ app:
   crypto:
     key: ${CRYPTO_KEY}          # Base64 de 32 bytes (AES-256). Nunca versionar a chave real.
   usuarios:
-    senha-dev: ${SENHA_DEV:senha123}
+    senha-inicial: ${SENHA_INICIAL:senha123}   # só para a 1ª execução; troque em Sessão > Alterar senha
