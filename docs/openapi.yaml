@@ -1,0 +1,436 @@
+openapi: 3.0.3
+info:
+  title: Prontuário eletrônico (MVP) — triagem simulada
+  version: 0.1.0
+  description: |
+    Projeto de Programação, tema 1 (Saúde). Serviço REST em Java 17 + Spring Boot.
+    Todos os dados são fictícios. Os alertas são triagem SIMULADA: não diagnosticam nem prescrevem.
+    Autenticação HTTP Basic em todas as rotas. Perfis: RECEPCAO, MEDICO e PACIENTE.
+    Unidades: frequência cardíaca em bpm, saturação de O2 em %, temperatura em °C.
+servers:
+  - url: http://localhost:8080
+security:
+  - basicAuth: []
+
+tags:
+  - name: Contrato mínimo
+    description: As cinco rotas exigidas pelo contrato do projeto (slide 4).
+  - name: Apoio à tela
+  - name: Agenda
+  - name: Contas
+
+paths:
+  /pacientes:
+    post:
+      tags: [Contrato mínimo]
+      summary: Cadastra paciente (RECEPCAO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PacienteRequest' }
+      responses:
+        '201':
+          description: Paciente criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PacienteResponse' }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+    get:
+      tags: [Apoio à tela]
+      summary: Lista pacientes por nome (RECEPCAO, MEDICO)
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PacienteResponse' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+
+  /pacientes/{id}/historico:
+    get:
+      tags: [Contrato mínimo]
+      summary: Histórico do prontuário (MEDICO; PACIENTE só o próprio)
+      description: |
+        MEDICO recebe todos os registros com a nota decifrada.
+        PACIENTE recebe só exames e atendimentos do próprio prontuário, sem a nota.
+      parameters:
+        - $ref: '#/components/parameters/PacienteId'
+      responses:
+        '200':
+          description: Registros, do mais recente ao mais antigo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RegistroResponse' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+
+  /pacientes/{id}/registros:
+    post:
+      tags: [Contrato mínimo]
+      summary: Novo registro clínico (MEDICO)
+      description: |
+        RECEITA e ATENDIMENTO em JSON. EXAME só em multipart/form-data, com o arquivo obrigatório
+        (PDF, PNG ou JPG, de 1 byte a 5 MB; o conteúdo precisa combinar com a extensão).
+        A nota é gravada cifrada (AES-256/GCM).
+      parameters:
+        - $ref: '#/components/parameters/PacienteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroRequest' }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [registro, anexo]
+              properties:
+                registro: { $ref: '#/components/schemas/RegistroRequest' }
+                anexo:
+                  type: string
+                  format: binary
+            encoding:
+              registro:
+                contentType: application/json
+      responses:
+        '201':
+          description: Registro criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RegistroResponse' }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+
+  /pacientes/{id}/registros/{registroId}/anexo:
+    get:
+      tags: [Apoio à tela]
+      summary: Baixa o arquivo do exame (MEDICO; PACIENTE só o próprio)
+      parameters:
+        - $ref: '#/components/parameters/PacienteId'
+        - name: registroId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Arquivo decifrado
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+
+  /pacientes/{id}/sinais:
+    post:
+      tags: [Contrato mínimo]
+      summary: Registra sinais vitais e aplica as regras de alerta (MEDICO)
+      parameters:
+        - $ref: '#/components/parameters/PacienteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SinalRequest' }
+      responses:
+        '201':
+          description: Leitura gravada; alertas gerados na mesma chamada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SinalResponse' }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+
+  /alertas:
+    get:
+      tags: [Contrato mínimo]
+      summary: Lista alertas, mais recentes primeiro (MEDICO)
+      parameters:
+        - name: pacienteId
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Lista
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AlertaResponse' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+
+  /agendamentos:
+    post:
+      tags: [Agenda]
+      summary: Marca consulta ou exame (RECEPCAO, MEDICO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AgendamentoRequest' }
+      responses:
+        '201':
+          description: Agendado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgendamentoResponse' }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+    get:
+      tags: [Agenda]
+      summary: Agendamentos futuros e não cancelados (RECEPCAO, MEDICO)
+      parameters:
+        - name: pacienteId
+          in: query
+          required: false
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Do mais próximo ao mais distante
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AgendamentoResponse' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+
+  /agendamentos/{id}/cancelar:
+    patch:
+      tags: [Agenda]
+      summary: Cancela um agendamento (RECEPCAO, MEDICO)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: Cancelado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgendamentoResponse' }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+
+  /me:
+    get:
+      tags: [Contas]
+      summary: Quem está logado (qualquer perfil)
+      responses:
+        '200':
+          description: Login, perfil e, para PACIENTE, o id do prontuário
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MeResponse' }
+        '401': { $ref: '#/components/responses/Erro401' }
+
+  /me/senha:
+    put:
+      tags: [Contas]
+      summary: Troca a própria senha (qualquer perfil)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SenhaRequest' }
+      responses:
+        '204': { description: Senha trocada }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+
+  /usuarios:
+    post:
+      tags: [Contas]
+      summary: Cria o acesso (perfil PACIENTE) de um paciente já cadastrado (RECEPCAO)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioRequest' }
+      responses:
+        '201':
+          description: Conta criada e ligada ao prontuário
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsuarioResponse' }
+        '400': { $ref: '#/components/responses/Erro400' }
+        '401': { $ref: '#/components/responses/Erro401' }
+        '403': { $ref: '#/components/responses/Erro403' }
+        '404': { $ref: '#/components/responses/Erro404' }
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+
+  parameters:
+    PacienteId:
+      name: id
+      in: path
+      required: true
+      description: Id do paciente
+      schema: { type: integer, format: int64 }
+
+  responses:
+    Erro400:
+      description: Dados inválidos ou regra de negócio violada
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErroResponse' }
+    Erro401:
+      description: Sem login ou senha errada
+    Erro403:
+      description: Perfil sem permissão (ou paciente acessando prontuário de outro)
+    Erro404:
+      description: Recurso inexistente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErroResponse' }
+
+  schemas:
+    ErroResponse:
+      type: object
+      properties:
+        status: { type: integer, example: 400 }
+        mensagem: { type: string, example: Dados inválidos. Corrija os campos indicados. }
+        detalhes:
+          type: array
+          items: { type: string }
+
+    PacienteRequest:
+      type: object
+      required: [nome, dataNascimento]
+      properties:
+        nome: { type: string, example: Maria Ficticia }
+        dataNascimento: { type: string, format: date, description: Precisa estar no passado, example: '1985-03-02' }
+        usuario: { type: string, nullable: true, description: Login reservado para o paciente (opcional), example: maria }
+    PacienteResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nome: { type: string }
+        dataNascimento: { type: string, format: date }
+
+    SinalRequest:
+      type: object
+      description: Informe ao menos um sinal.
+      properties:
+        frequenciaCardiaca: { type: integer, minimum: 20, maximum: 250, description: bpm, example: 110 }
+        saturacaoO2: { type: integer, minimum: 50, maximum: 100, description: '%', example: 97 }
+        temperaturaC: { type: number, format: double, minimum: 30.0, maximum: 45.0, description: °C, example: 38.6 }
+        medidoEm: { type: string, format: date-time, nullable: true, description: Se faltar, usa a hora do servidor }
+    SinalResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        pacienteId: { type: integer, format: int64 }
+        medidoEm: { type: string, format: date-time }
+        alertas:
+          type: array
+          items: { $ref: '#/components/schemas/AlertaResponse' }
+
+    AlertaResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        pacienteId: { type: integer, format: int64 }
+        pacienteNome: { type: string }
+        regra: { type: string, enum: [LIMITES_VITAIS, FEBRE_COM_TAQUICARDIA] }
+        severidade: { type: string, enum: [BAIXA, MEDIA, ALTA] }
+        justificativa: { type: string, example: Saturação 85% abaixo de 90% }
+        criadoEm: { type: string, format: date-time }
+
+    RegistroRequest:
+      type: object
+      required: [tipo, titulo, detalhe]
+      description: |
+        EXAME: titulo = nome do exame, detalhe = resultado, unidade obrigatória.
+        RECEITA: titulo = medicamento, detalhe = posologia.
+        ATENDIMENTO: titulo = motivo, detalhe = resumo.
+      properties:
+        tipo: { type: string, enum: [EXAME, RECEITA, ATENDIMENTO] }
+        titulo: { type: string, example: Hemoglobina }
+        detalhe: { type: string, example: '13.5' }
+        unidade: { type: string, nullable: true, example: g/dL }
+        nota: { type: string, nullable: true, description: Nota clínica; gravada cifrada }
+    RegistroResponse:
+      type: object
+      description: Campos nulos são omitidos. nota só aparece para o MEDICO.
+      properties:
+        id: { type: integer, format: int64 }
+        tipo: { type: string, enum: [EXAME, RECEITA, ATENDIMENTO] }
+        titulo: { type: string }
+        detalhe: { type: string }
+        unidade: { type: string }
+        responsavel: { type: string }
+        criadoEm: { type: string, format: date-time }
+        nota: { type: string }
+        anexoNome: { type: string }
+        anexoTamanho: { type: integer, format: int64 }
+
+    AgendamentoRequest:
+      type: object
+      required: [pacienteId, tipo, descricao, dataHora]
+      properties:
+        pacienteId: { type: integer, format: int64 }
+        tipo: { type: string, enum: [CONSULTA, EXAME] }
+        descricao: { type: string, maxLength: 100, example: Clínica geral }
+        dataHora: { type: string, example: '2026-12-10T09:00:00', description: Horário local da clínica (sem fuso), no futuro }
+    AgendamentoResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        pacienteId: { type: integer, format: int64 }
+        pacienteNome: { type: string }
+        tipo: { type: string, enum: [CONSULTA, EXAME] }
+        descricao: { type: string }
+        dataHora: { type: string, example: '2026-12-10T09:00:00' }
+        status: { type: string, enum: [AGENDADO, CANCELADO] }
+
+    MeResponse:
+      type: object
+      properties:
+        login: { type: string }
+        perfil: { type: string, enum: [RECEPCAO, MEDICO, PACIENTE] }
+        pacienteId: { type: integer, format: int64, nullable: true }
+    SenhaRequest:
+      type: object
+      required: [senhaAtual, novaSenha]
+      properties:
+        senhaAtual: { type: string }
+        novaSenha: { type: string, minLength: 6, maxLength: 72 }
+    UsuarioRequest:
+      type: object
+      required: [login, senha, pacienteId]
+      properties:
+        login: { type: string, pattern: '^[a-z0-9._-]{3,30}$' }
+        senha: { type: string, minLength: 6, maxLength: 72 }
+        pacienteId: { type: integer, format: int64 }
+    UsuarioResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        login: { type: string }
+        perfil: { type: string, example: PACIENTE }
+        pacienteId: { type: integer, format: int64 }

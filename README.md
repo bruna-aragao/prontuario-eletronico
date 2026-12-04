@@ -36,6 +36,10 @@ Teste rápido de persistência: cadastre um paciente, pare a API (Ctrl+C), rode 
 ```
 cd api && mvn test
 ```
+Inclui `PersistenciaTest`, que liga a API, grava paciente, exame com arquivo, sinais, alerta e agendamento, **desliga e liga de novo** sobre um banco em arquivo e confere que tudo voltou. Não precisa de Docker.
+
+## Documentação
+Contrato REST, OpenAPI, matriz dos slides 21–24, diagrama de classes e matriz de rastreabilidade ficam em [`docs/`](docs/README.md).
 ## Contas de acesso (login real, guardado no banco)
 As contas ficam na tabela `usuarios` com a senha em hash BCrypt (nunca em texto). Na primeira execução (tabela vazia) são criadas três contas da equipe, todas com a senha inicial `senha123` (variável `SENHA_INICIAL`, só vale para essa carga). Cada pessoa deve trocar a própria senha em **Sessão > Alterar senha**.
 
