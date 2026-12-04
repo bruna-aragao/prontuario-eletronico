@@ -27,6 +27,7 @@ Os alertas atuam como apoio à decisão clínica e não diagnosticam nem prescre
 | `POST /usuarios` | RECEPCAO | Cria o acesso (perfil PACIENTE) de um paciente já cadastrado | 201 |
 | `POST /agendamentos` | RECEPCAO, MEDICO | Marca consulta ou exame | 201 |
 | `GET /agendamentos?pacienteId=` | RECEPCAO, MEDICO, PACIENTE | Agendamentos futuros (paciente vê apenas os próprios) | 200 |
+| `PATCH /agendamentos/{id}/concluir` | RECEPCAO, MEDICO | Marca um agendamento como concluído | 200 |
 | `PATCH /agendamentos/{id}/cancelar` | RECEPCAO, MEDICO | Cancela um agendamento | 200 |
 
 Qualquer outra rota é negada (`denyAll`). Regras de acesso em `config/SecurityConfig`.

@@ -44,6 +44,9 @@ public class PainelAlertas extends JPanel {
     private final JButton atualizar = new BotaoPrimario("Atualizar agora");
     private final JButton exportar = new BotaoSecundario("Exportar CSV");
     private final JLabel status = new JLabel("Carregando...");
+    private final JLabel kpiTotal = new JLabel("0");
+    private final JLabel kpiAlta = new JLabel("0");
+    private final JLabel kpiMedia = new JLabel("0");
     private final Timer timer;
 
     private boolean carregando = false;
@@ -99,14 +102,29 @@ public class PainelAlertas extends JPanel {
 
         ct.gridy = 1; ct.insets = new Insets(4, 0, 0, 0);
         topo.add(linhaAcoes, ct);
-        add(topo, BorderLayout.NORTH);
+
+        JPanel kpis = new JPanel(new java.awt.GridLayout(1, 3, 10, 0));
+        kpis.setOpaque(false);
+        kpis.add(criarKpiCard("TOTAL DE ALERTAS", kpiTotal, Tema.PRIMARIA_CLARA, Tema.PRIMARIA, Tema.PRIMARIA_ESCURA));
+        kpis.add(criarKpiCard("CRÍTICOS (ALTA)", kpiAlta, Tema.ALERTA_FUNDO, Tema.ALERTA_BORDA, Tema.ERRO));
+        kpis.add(criarKpiCard("ATENÇÃO (MÉDIA)", kpiMedia, Tema.AVISO_FUNDO, Tema.AVISO_BORDA, new Color(0xB45309)));
+
+        JPanel topoGeral = new JPanel(new BorderLayout(0, 10));
+        topoGeral.setOpaque(false);
+        topoGeral.add(topo, BorderLayout.NORTH);
+        topoGeral.add(kpis, BorderLayout.CENTER);
+        add(topoGeral, BorderLayout.NORTH);
 
         tabela.getColumnModel().getColumn(0).setPreferredWidth(140);
         tabela.getColumnModel().getColumn(1).setPreferredWidth(160);
         tabela.getColumnModel().getColumn(2).setPreferredWidth(110);
         tabela.getColumnModel().getColumn(3).setPreferredWidth(190);
         tabela.getColumnModel().getColumn(4).setPreferredWidth(410);
-        tabela.getColumnModel().getColumn(2).setCellRenderer(new SeveridadeRenderer());
+        tabela.getColumnModel().getColumn(2).setCellRenderer(new Tabelas.PillRenderer(s -> switch (s) {
+            case "ALTA" -> new Color[] {new Color(0xFAD2D2), Tema.ERRO};
+            case "MEDIA" -> new Color[] {new Color(0xFEF0B3), new Color(0x92400E)};
+            default -> new Color[] {Tema.LIMA, Tema.PRIMARIA_ESCURA};
+        }));
         tabela.getColumnModel().getColumn(4).setCellRenderer(new TooltipRenderer());
         tabela.getAccessibleContext().setAccessibleName("Lista de alertas");
 
@@ -143,23 +161,16 @@ public class PainelAlertas extends JPanel {
         super.removeNotify();
     }
 
-    private static class SeveridadeRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable t, Object valor, boolean selecionada,
-                                                       boolean foco, int linha, int coluna) {
-            Component c = super.getTableCellRendererComponent(t, valor, selecionada, foco, linha, coluna);
-            if (!selecionada) {
-                c.setForeground(Color.BLACK);
-                setHorizontalAlignment(CENTER);
-                setFont(Tema.escolherFonte(Font.BOLD, 12));
-                c.setBackground(switch (String.valueOf(valor)) {
-                    case "ALTA" -> new Color(0xFAD2D2);
-                    case "MEDIA" -> new Color(0xFEF0B3);
-                    default -> Tema.LIMA;
-                });
-            }
-            return c;
-        }
+    private static JPanel criarKpiCard(String titulo, JLabel valor, Color fundo, Color borda, Color texto) {
+        JPanel card = new PainelCard(new BorderLayout(0, 2), 10, 14, fundo, borda);
+        JLabel rotulo = new JLabel(titulo);
+        rotulo.setFont(Tema.escolherFonte(Font.BOLD, 10));
+        rotulo.setForeground(texto);
+        valor.setFont(Tema.escolherFonte(Font.BOLD, 22));
+        valor.setForeground(texto);
+        card.add(rotulo, BorderLayout.NORTH);
+        card.add(valor, BorderLayout.CENTER);
+        return card;
     }
 
     private static class TooltipRenderer extends DefaultTableCellRenderer {
@@ -198,14 +209,21 @@ public class PainelAlertas extends JPanel {
         m.setRowCount(0);
         long maior = maiorIdVisto;
         int novos = 0;
+        int altas = 0;
+        int medias = 0;
         for (AlertaDto a : lista) {
             m.addRow(new Object[] {Formatos.dataHora(a.criadoEm()), a.pacienteNome(), a.severidade(),
                     a.regra(), a.justificativa()});
+            if ("ALTA".equals(a.severidade())) altas++;
+            else if ("MEDIA".equals(a.severidade())) medias++;
             if (maiorIdVisto >= 0 && a.id() > maiorIdVisto) {
                 novos++;
             }
             maior = Math.max(maior, a.id());
         }
+        kpiTotal.setText(String.valueOf(lista.size()));
+        kpiAlta.setText(String.valueOf(altas));
+        kpiMedia.setText(String.valueOf(medias));
         maiorIdVisto = maior;
         String texto = "Atualizado às " + Formatos.hora(Instant.now()) + "  •  " + lista.size() + " alerta(s)";
         if (novos > 0) {

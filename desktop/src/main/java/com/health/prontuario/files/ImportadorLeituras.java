@@ -21,12 +21,18 @@ public final class ImportadorLeituras {
 
     public static final String CABECALHO =
             "paciente_id;frequencia_cardiaca;saturacao_o2;temperatura_c;medido_em";
+    public static final String CABECALHO_COMPLETO =
+            CABECALHO + ";pressao_sistolica;pressao_diastolica;peso_kg;altura_cm";
 
     private ImportadorLeituras() { }
 
     public static ResultadoLeitura<LeituraCsv> ler(File arquivo) throws ArquivoInvalidoException {
         List<String> linhas = ArquivoTexto.lerLinhas(arquivo);
-        ArquivoTexto.conferirCabecalho(linhas, CABECALHO);
+        boolean completo = CABECALHO_COMPLETO.equals(linhas.get(0));
+        if (!completo) {
+            ArquivoTexto.conferirCabecalho(linhas, CABECALHO);
+        }
+        int esperado = completo ? 9 : 5;
 
         List<Linha<LeituraCsv>> validas = new ArrayList<>();
         List<LinhaRejeitada> rejeitadas = new ArrayList<>();
@@ -40,21 +46,35 @@ public final class ImportadorLeituras {
             }
             try {
                 List<String> c = Csv.dividir(texto);
-                if (c.size() != 5) {
-                    throw new IllegalArgumentException("esperados 5 campos separados por \";\", mas há " + c.size());
+                if (c.size() != esperado) {
+                    throw new IllegalArgumentException(
+                            "esperados " + esperado + " campos separados por \";\", mas há " + c.size());
                 }
                 long pacienteId = lerPacienteId(c.get(0));
                 Integer fc = Validacao.inteiro("Frequência cardíaca", c.get(1), 20, 250, "bpm");
                 Integer spo2 = Validacao.inteiro("Saturação de O₂", c.get(2), 50, 100, "%");
                 Double temp = Validacao.decimal("Temperatura", c.get(3), 30.0, 45.0, "°C");
-                if (fc == null && spo2 == null && temp == null) {
+                Instant medidoEm = lerInstante(c.get(4));
+
+                Integer sis = completo ? Validacao.inteiro("Pressão sistólica", c.get(5), 50, 260, "mmHg") : null;
+                Integer dia = completo ? Validacao.inteiro("Pressão diastólica", c.get(6), 30, 160, "mmHg") : null;
+                Double peso = completo ? Validacao.decimal("Peso", c.get(7), 1.0, 400.0, "kg") : null;
+                Double alt = completo ? Validacao.decimal("Altura", c.get(8), 30.0, 250.0, "cm") : null;
+
+                if ((sis == null) != (dia == null)) {
+                    throw new IllegalArgumentException("informe pressão sistólica e diastólica juntas");
+                }
+                if (sis != null && sis <= dia) {
+                    throw new IllegalArgumentException("pressão sistólica deve ser maior que a diastólica");
+                }
+                if (fc == null && spo2 == null && temp == null && sis == null && peso == null && alt == null) {
                     throw new IllegalArgumentException("nenhum sinal vital informado");
                 }
-                Instant medidoEm = lerInstante(c.get(4));
                 if (!vistas.add(texto.trim())) {
                     throw new IllegalArgumentException("linha repetida no arquivo");
                 }
-                validas.add(new Linha<>(numero, texto, new LeituraCsv(pacienteId, fc, spo2, temp, medidoEm)));
+                validas.add(new Linha<>(numero, texto,
+                        new LeituraCsv(pacienteId, fc, spo2, temp, medidoEm, sis, dia, peso, alt)));
             } catch (IllegalArgumentException e) {
                 rejeitadas.add(new LinhaRejeitada(numero, texto, e.getMessage()));
             }

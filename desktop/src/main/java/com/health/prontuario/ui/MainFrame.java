@@ -39,6 +39,8 @@ public class MainFrame extends JFrame {
     private PainelAlertas painelAlertas;
     private PainelPerfil painelPerfil;
     private Cabecalho cabecalho;
+    private JLabel sidebarNome;
+    private JLabel sidebarAvatar;
     private final Animacoes.PainelTransicao areaConteudo = new Animacoes.PainelTransicao();
     private final List<JButton> botoesSidebar = new ArrayList<>();
     private JButton botaoAtivo;
@@ -93,6 +95,12 @@ public class MainFrame extends JFrame {
             if (cabecalho != null) {
                 cabecalho.definirUsuario(atualizado.nomeExibicao() + "  •  " + atualizado.perfil());
             }
+            if (sidebarNome != null) {
+                sidebarNome.setText(atualizado.nomeExibicao());
+            }
+            if (sidebarAvatar != null) {
+                sidebarAvatar.setText(iniciais(atualizado.nomeExibicao()));
+            }
         });
         adicionarSecao(sidebar, "Meu Perfil & Senha", painelPerfil);
 
@@ -139,9 +147,59 @@ public class MainFrame extends JFrame {
     private JPanel criarSidebar(UsuarioLogado usuario, Runnable aoTrocarUsuario) {
         JPanel sidebar = new JPanel();
         sidebar.setBackground(Tema.PRIMARIA_ESCURA);
-        sidebar.setPreferredSize(new Dimension(235, 0));
+        sidebar.setPreferredSize(new Dimension(245, 0));
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBorder(BorderFactory.createEmptyBorder(18, 12, 16, 12));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(16, 12, 16, 12));
+
+        // Cartão de perfil do usuário autenticado
+        JPanel cardUser = new JPanel(new BorderLayout(10, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(255, 255, 255, 22));
+                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        cardUser.setOpaque(false);
+        cardUser.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cardUser.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
+        cardUser.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        sidebarAvatar = new JLabel(iniciais(usuario.nomeExibicao()), JLabel.CENTER) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Tema.LIMA);
+                g2.fillOval(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        sidebarAvatar.setPreferredSize(new Dimension(38, 38));
+        sidebarAvatar.setMinimumSize(new Dimension(38, 38));
+        sidebarAvatar.setFont(Tema.escolherFonte(Font.BOLD, 13));
+        sidebarAvatar.setForeground(Tema.PRIMARIA_ESCURA);
+        cardUser.add(sidebarAvatar, BorderLayout.WEST);
+
+        JPanel infoUser = new JPanel();
+        infoUser.setOpaque(false);
+        infoUser.setLayout(new BoxLayout(infoUser, BoxLayout.Y_AXIS));
+        sidebarNome = new JLabel(usuario.nomeExibicao());
+        sidebarNome.setFont(Tema.escolherFonte(Font.BOLD, 13));
+        sidebarNome.setForeground(Color.WHITE);
+        JLabel cargoUser = new JLabel(usuario.perfil());
+        cargoUser.setFont(Tema.escolherFonte(Font.BOLD, 10));
+        cargoUser.setForeground(Tema.LIMA);
+        infoUser.add(sidebarNome);
+        infoUser.add(Box.createVerticalStrut(2));
+        infoUser.add(cargoUser);
+        cardUser.add(infoUser, BorderLayout.CENTER);
+        sidebar.add(cardUser);
+        sidebar.add(Box.createVerticalStrut(16));
 
         JLabel tituloNav = new JLabel("NAVEGAÇÃO");
         tituloNav.setFont(Tema.escolherFonte(Font.BOLD, 11));
@@ -150,6 +208,17 @@ public class MainFrame extends JFrame {
         tituloNav.setAlignmentX(Component.LEFT_ALIGNMENT);
         sidebar.add(tituloNav);
         return sidebar;
+    }
+
+    private static String iniciais(String nome) {
+        if (nome == null || nome.isBlank()) {
+            return "U";
+        }
+        String[] partes = nome.trim().split("\\s+");
+        if (partes.length == 1) {
+            return partes[0].substring(0, Math.min(2, partes[0].length())).toUpperCase(java.util.Locale.ROOT);
+        }
+        return (partes[0].substring(0, 1) + partes[partes.length - 1].substring(0, 1)).toUpperCase(java.util.Locale.ROOT);
     }
 
     private void adicionarSecao(JPanel sidebar, String titulo, Component painel) {

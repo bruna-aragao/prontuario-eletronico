@@ -159,4 +159,22 @@ class ImportadoresTest {
         assertThrows(ArquivoInvalidoException.class,
                 () -> ImportadorLeituras.ler(arquivo("l.csv", "id;fc\n1;80\n")));
     }
+
+    @Test
+    void leiturasEstendidasComPaEPesoAlturaSaoLidasEValidamPa() throws Exception {
+        File f = arquivo("l_ext.csv", ImportadorLeituras.CABECALHO_COMPLETO + "\n"
+                + "1;75;98;36.5;2026-12-01T08:00:00Z;150;95;72,5;175\n"
+                + "1;75;98;36.5;;90;130;;\n"
+                + "1;75;98;36.5;;120;;;\n");
+        ResultadoLeitura<LeituraCsv> r = ImportadorLeituras.ler(f);
+        assertEquals(1, r.validas().size());
+        LeituraCsv ok = r.validas().get(0).valor();
+        assertEquals(150, ok.pressaoSistolica());
+        assertEquals(95, ok.pressaoDiastolica());
+        assertEquals(72.5, ok.pesoKg());
+        assertEquals(175.0, ok.alturaCm());
+        assertEquals(2, r.rejeitadas().size());
+        assertTrue(r.rejeitadas().get(0).motivo().contains("diastólica"));
+        assertTrue(r.rejeitadas().get(1).motivo().contains("juntas"));
+    }
 }

@@ -6,6 +6,7 @@ import com.health.prontuario.client.RegistroDto;
 import com.health.prontuario.files.ArquivoAnexo;
 import com.health.prontuario.files.ArquivoInvalidoException;
 import com.health.prontuario.files.ExportadorHistorico;
+import com.health.prontuario.files.ExportadorPdf;
 import com.health.prontuario.util.Validacao;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -82,6 +83,7 @@ public class PainelProntuario extends JPanel {
     private final JPanel slotArquivo;
     private final JButton baixarAnexo = new BotaoSecundario("Baixar anexo...");
     private final JButton exportarCsv = new BotaoSecundario("Exportar CSV");
+    private final JButton exportarPdf = new BotaoSecundario("Gerar PDF");
     private File anexo;
     private final List<RegistroDto> todosRegistros = new ArrayList<>();
     private final List<RegistroDto> exibidos = new ArrayList<>();
@@ -156,6 +158,8 @@ public class PainelProntuario extends JPanel {
         baixarAnexo.setToolTipText("Selecione um exame na tabela");
         baixarAnexo.addActionListener(e -> baixar());
         exportarCsv.addActionListener(e -> exportarHistorico());
+        exportarPdf.setToolTipText("Gera PDF do registro selecionado ou do histórico completo");
+        exportarPdf.addActionListener(e -> exportarPdf());
         filtroTipo.addActionListener(e -> aplicarFiltro());
 
         JPanel linhaAcoes = new JPanel(new BorderLayout(8, 0));
@@ -170,6 +174,7 @@ public class PainelProntuario extends JPanel {
         JPanel dirAcoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         dirAcoes.setOpaque(false);
         dirAcoes.add(baixarAnexo);
+        dirAcoes.add(exportarPdf);
         dirAcoes.add(exportarCsv);
         dirAcoes.add(atualizar);
 
@@ -224,11 +229,16 @@ public class PainelProntuario extends JPanel {
 
     private void configurarLargurasTabela() {
         int[] larguras = medico
-                ? new int[] {135, 95, 160, 180, 75, 110, 120, 190}
-                : new int[] {140, 100, 180, 220, 80, 120, 140};
+                ? new int[] {135, 110, 160, 180, 75, 110, 120, 190}
+                : new int[] {140, 110, 180, 220, 80, 120, 140};
         for (int i = 0; i < larguras.length && i < tabela.getColumnModel().getColumnCount(); i++) {
             tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
         }
+        tabela.getColumnModel().getColumn(1).setCellRenderer(new Tabelas.PillRenderer(tipoReg -> switch (tipoReg) {
+            case "EXAME" -> new java.awt.Color[] {new java.awt.Color(0xE0F2FE), new java.awt.Color(0x0369A1)};
+            case "RECEITA" -> new java.awt.Color[] {Tema.LIMA, Tema.PRIMARIA_ESCURA};
+            default -> new java.awt.Color[] {new java.awt.Color(0xEEF2FF), new java.awt.Color(0x3730A3)};
+        }));
     }
 
     @Override
@@ -423,6 +433,27 @@ public class PainelProntuario extends JPanel {
         Tarefas.executar(() -> ExportadorHistorico.exportar(copia, medico, destino),
                 n -> Mensagens.info(this, n + " registro(s) exportado(s) para " + destino.getName() + "."),
                 e -> Mensagens.erro(this, e.getMessage()), exportarCsv);
+    }
+
+    private void exportarPdf() {
+        int linha = tabela.getSelectedRow();
+        List<RegistroDto> alvo = linha >= 0
+                ? List.of(exibidos.get(tabela.convertRowIndexToModel(linha)))
+                : new ArrayList<>(exibidos);
+        if (alvo.isEmpty()) {
+            Mensagens.erro(this, "Não há registros clínicos carregados para gerar o PDF.");
+            return;
+        }
+        String nomePac = (medico && modelo.selecionado() != null)
+                ? modelo.selecionado().nome()
+                : "Paciente #" + (pacienteFixo != null ? pacienteFixo : "");
+        File destino = Arquivos.escolherParaSalvarPdf(this, "Gerar documento clínico (PDF)", "prontuario_documento.pdf");
+        if (destino == null) {
+            return;
+        }
+        Tarefas.executar(() -> ExportadorPdf.exportar(nomePac, alvo, medico, destino),
+                n -> Mensagens.info(this, "Documento PDF gerado com " + n + " registro(s) em " + destino.getName() + "."),
+                e -> Mensagens.erro(this, e.getMessage()), exportarPdf);
     }
 
     private void baixar() {

@@ -54,4 +54,12 @@ public class AgendamentoService {
         a.cancelar();
         return AgendamentoResponse.de(agenda.save(a));
     }
+
+    @Transactional
+    public AgendamentoResponse concluir(Long id) {
+        Agendamento a = agenda.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento " + id + " não encontrado"));
+        a.concluir();
+        return AgendamentoResponse.de(agenda.save(a));
+    }
 }

@@ -47,4 +47,9 @@ public class AgendamentoController {
     public AgendamentoResponse cancelar(@PathVariable Long id) {
         return service.cancelar(id);
     }
+
+    @PatchMapping("/{id}/concluir")
+    public AgendamentoResponse concluir(@PathVariable Long id) {
+        return service.concluir(id);
+    }
 }

@@ -59,16 +59,26 @@ public final class Arquivos {
 
     /** Escolhe onde salvar um .csv (acrescenta a extensão e confirma antes de sobrescrever). */
     public static File escolherParaSalvar(Component pai, String titulo, String nomeSugerido) {
+        return escolherComExtensao(pai, titulo, nomeSugerido, "Arquivos CSV (*.csv)", "csv");
+    }
+
+    /** Escolhe onde salvar um .pdf (acrescenta a extensão e confirma antes de sobrescrever). */
+    public static File escolherParaSalvarPdf(Component pai, String titulo, String nomeSugerido) {
+        return escolherComExtensao(pai, titulo, nomeSugerido, "Documentos PDF (*.pdf)", "pdf");
+    }
+
+    private static File escolherComExtensao(Component pai, String titulo, String nomeSugerido,
+                                            String descricao, String ext) {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle(titulo);
-        fc.setFileFilter(new FileNameExtensionFilter("Arquivos CSV (*.csv)", "csv"));
+        fc.setFileFilter(new FileNameExtensionFilter(descricao, ext));
         fc.setSelectedFile(new File(nomeSugerido));
         if (fc.showSaveDialog(pai) != JFileChooser.APPROVE_OPTION) {
             return null;
         }
         File f = fc.getSelectedFile();
-        if (!f.getName().toLowerCase().endsWith(".csv")) {
-            f = new File(f.getParentFile(), f.getName() + ".csv");
+        if (!f.getName().toLowerCase().endsWith("." + ext)) {
+            f = new File(f.getParentFile(), f.getName() + "." + ext);
         }
         if (f.exists() && JOptionPane.showConfirmDialog(pai,
                 "O arquivo " + f.getName() + " já existe. Deseja substituí-lo?",

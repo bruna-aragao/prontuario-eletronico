@@ -319,6 +319,10 @@ public class ApiClient {
         enviar("PATCH", "/agendamentos/" + id + "/cancelar", null);
     }
 
+    public void concluirAgendamento(long id) throws ApiException {
+        enviar("PATCH", "/agendamentos/" + id + "/concluir", null);
+    }
+
     // ------------------------------------------------------------ HTTP
 
     private HttpRequest montar(String metodo, String caminho, String contentType,

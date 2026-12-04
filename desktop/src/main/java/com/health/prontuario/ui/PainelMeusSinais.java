@@ -11,13 +11,15 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
 
-/** Portal do Paciente (somente leitura): exibe o histórico de sinais vitais e IMC com larguras proporcionais. */
+/** Portal do Paciente (somente leitura): exibe gráfico evolutivo e histórico de sinais vitais/IMC. */
 public class PainelMeusSinais extends JPanel {
 
     private final ApiClient api;
     private final long pacienteId;
+    private final GraficoSinais grafico = new GraficoSinais();
     private final JTable tabela = Tabelas.tabelaSinais();
     private final JButton atualizar = new BotaoSecundario("Atualizar medições");
     private final JLabel status = new JLabel(" ");
@@ -49,9 +51,14 @@ public class PainelMeusSinais extends JPanel {
         status.setFont(Tema.escolherFonte(Font.PLAIN, 12));
         status.setForeground(Tema.TEXTO_SUAVE);
         centro.add(status, BorderLayout.SOUTH);
-        add(centro, BorderLayout.CENTER);
-    }
 
+        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, grafico, centro);
+        split.setResizeWeight(0.44);
+        split.setBorder(BorderFactory.createEmptyBorder());
+        split.setOpaque(false);
+        split.setDividerSize(8);
+        add(split, BorderLayout.CENTER);
+    }
     @Override
     public void addNotify() {
         super.addNotify();
@@ -65,6 +72,7 @@ public class PainelMeusSinais extends JPanel {
     }
 
     private void exibir(List<SinalDto> lista) {
+        grafico.definirDados(lista);
         Tabelas.preencherSinais(tabela, lista);
         status.setText(lista.isEmpty() ? "Nenhuma medição registrada ainda." : lista.size() + " medição(ões) encontrada(s).");
     }

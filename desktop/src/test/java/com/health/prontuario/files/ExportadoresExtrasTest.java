@@ -44,5 +44,17 @@ class ExportadoresExtrasTest {
                 ag);
         assertEquals(1, nAg);
         assertTrue(Files.readString(ag.toPath()).contains("Cardiologia"));
+
+        File pdf = new File(pasta, "receita.pdf");
+        int nPdf = ExportadorPdf.exportar("Mariana Silva", List.of(
+                new RegistroDto(1L, "RECEITA", "Dipirona 500mg", "1 comp a cada 6h", null, "arthur",
+                        Instant.parse("2026-12-04T10:00:00Z"), "Nota confidencial", null, null)),
+                false, pdf);
+        assertEquals(1, nPdf);
+        String pdfTexto = Files.readString(pdf.toPath());
+        assertTrue(pdfTexto.startsWith("%PDF-1.4"));
+        assertTrue(pdfTexto.contains("Mariana Silva"));
+        assertTrue(!pdfTexto.contains("Nota confidencial"));
+        assertTrue(pdfTexto.contains("%%EOF"));
     }
 }

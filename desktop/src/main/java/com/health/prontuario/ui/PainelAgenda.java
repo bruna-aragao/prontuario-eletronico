@@ -59,6 +59,7 @@ public class PainelAgenda extends JPanel {
     private final JTextField data = new JTextField(10);
     private final JTextField hora = new JTextField(6);
     private final JButton agendar = new BotaoPrimario("Agendar");
+    private final JButton concluir = new BotaoSecundario("Concluir selecionado");
     private final JButton cancelar = new BotaoSecundario("Cancelar selecionado");
     private final JButton exportar = new BotaoSecundario("Exportar CSV");
     private final JCheckBox soSelecionado = new JCheckBox("Só paciente selecionado");
@@ -157,8 +158,11 @@ public class PainelAgenda extends JPanel {
         botoes.add(exportar);
 
         if (!somenteLeitura) {
+            concluir.setMnemonic(KeyEvent.VK_O);
+            concluir.addActionListener(e -> confirmarAcao(true));
             cancelar.setMnemonic(KeyEvent.VK_C);
-            cancelar.addActionListener(e -> cancelarSelecionado());
+            cancelar.addActionListener(e -> confirmarAcao(false));
+            botoes.add(concluir);
             botoes.add(cancelar);
         }
 
@@ -269,29 +273,40 @@ public class PainelAgenda extends JPanel {
         }, agendar);
     }
 
-    private void cancelarSelecionado() {
+    private void confirmarAcao(boolean concluirAcao) {
         int linha = tabela.getSelectedRow();
         if (linha < 0) {
-            Mensagens.erro(this, "Selecione na tabela o agendamento que deseja cancelar.");
+            Mensagens.erro(this, "Selecione na tabela o agendamento desejado.");
             return;
         }
         AgendamentoDto a = exibidos.get(tabela.convertRowIndexToModel(linha));
+        String titulo = concluirAcao ? "Confirmar conclusão" : "Confirmar cancelamento";
+        String pergunta = concluirAcao ? "Marcar como concluído?" : "Cancelar agendamento?";
+        String btnTexto = concluirAcao ? "Confirmar conclusão" : "Confirmar cancelamento";
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
-                "Confirmar cancelamento", JDialog.ModalityType.APPLICATION_MODAL);
+                titulo, JDialog.ModalityType.APPLICATION_MODAL);
         JPanel card = new PainelCard(new BorderLayout(10, 12), 18, 22);
-        JLabel txt = new JLabel("<html><b>Cancelar agendamento?</b><br><br>"
-                + "Deseja cancelar <b>" + a.tipo().toLowerCase() + "</b> (" + a.descricao() + ") de <b>"
+        JLabel txt = new JLabel("<html><b>" + pergunta + "</b><br><br>"
+                + "Deseja " + (concluirAcao ? "concluir" : "cancelar") + " <b>" + a.tipo().toLowerCase()
+                + "</b> (" + a.descricao() + ") de <b>"
                 + a.pacienteNome() + "</b> em " + FORMATO.format(a.dataHora()) + "?</html>");
         txt.setFont(Tema.escolherFonte(Font.PLAIN, 13));
         txt.setForeground(Tema.TEXTO);
         card.add(txt, BorderLayout.CENTER);
 
-        JButton btnNao = new BotaoSecundario("Manter agendamento");
-        JButton btnSim = new BotaoPrimario("Confirmar cancelamento");
+        JButton btnNao = new BotaoSecundario("Voltar");
+        JButton btnSim = new BotaoPrimario(btnTexto);
         btnNao.addActionListener(e -> d.dispose());
-        btnSim.addActionListener(e -> Tarefas.executar(() -> { api.cancelarAgendamento(a.id()); return Boolean.TRUE; }, ok -> {
+        btnSim.addActionListener(e -> Tarefas.executar(() -> {
+            if (concluirAcao) {
+                api.concluirAgendamento(a.id());
+            } else {
+                api.cancelarAgendamento(a.id());
+            }
+            return Boolean.TRUE;
+        }, ok -> {
             d.dispose();
-            status.setText("Agendamento cancelado.");
+            status.setText(concluirAcao ? "Agendamento marcado como concluído." : "Agendamento cancelado.");
             carregar();
         }, ex -> {
             d.dispose();

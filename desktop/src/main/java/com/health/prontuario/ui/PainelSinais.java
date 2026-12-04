@@ -59,6 +59,7 @@ public class PainelSinais extends JPanel {
     private final JButton registrar = new BotaoPrimario("Registrar e avaliar");
     private final JButton importar = new BotaoSecundario("Importar leituras (CSV)");
     private final JTextArea resultado = new JTextArea(5, 40);
+    private final GraficoSinais graficoHistorico = new GraficoSinais();
     private final JTable tabelaHistorico = Tabelas.tabelaSinais();
     private final JLabel statusHistorico = new JLabel("Selecione um paciente para visualizar o histórico.");
     private int sequenciaHistorico = 0;
@@ -187,6 +188,8 @@ public class PainelSinais extends JPanel {
         conteudo.add(cardResultado);
         conteudo.add(Box.createVerticalStrut(10));
 
+        conteudo.add(graficoHistorico);
+        conteudo.add(Box.createVerticalStrut(10));
         // 4. Card de histórico completo de sinais vitais e IMC do paciente selecionado
         JPanel cardHistorico = new PainelCard(new BorderLayout(8, 8), 14, 18);
         cardHistorico.setAlignmentX(LEFT_ALIGNMENT);
@@ -230,6 +233,7 @@ public class PainelSinais extends JPanel {
     private void carregarHistorico(boolean forcar) {
         PacienteDto p = modelo.selecionado();
         if (p == null) {
+            graficoHistorico.definirDados(List.of());
             Tabelas.modelo(tabelaHistorico).setRowCount(0);
             pacienteCarregadoId = null;
             statusHistorico.setText("Selecione um paciente para visualizar o histórico.");
@@ -243,6 +247,7 @@ public class PainelSinais extends JPanel {
         statusHistorico.setText("Carregando medições anteriores...");
         Tarefas.executar(() -> api.listarSinais(p.id()), lista -> {
             if (seq == sequenciaHistorico) {
+                graficoHistorico.definirDados(lista);
                 Tabelas.preencherSinais(tabelaHistorico, lista);
                 statusHistorico.setText(lista.isEmpty()
                         ? "Nenhuma medição registrada ainda para " + p.nome() + "."
@@ -342,7 +347,8 @@ public class PainelSinais extends JPanel {
                 LeituraCsv v = l.valor();
                 try {
                     alertas += api.registrarSinal(v.pacienteId(), v.frequencia(), v.saturacao(),
-                            v.temperatura(), v.medidoEm()).alertas().size();
+                            v.temperatura(), v.pressaoSistolica(), v.pressaoDiastolica(),
+                            v.pesoKg(), v.alturaCm(), v.medidoEm()).alertas().size();
                     enviadas++;
                 } catch (ApiException e) {
                     if (e.getStatus() == 0) {

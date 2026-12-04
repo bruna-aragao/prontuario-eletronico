@@ -116,6 +116,23 @@ class AgendaAnexoApiTest {
     }
 
     @Test
+    void concluirAgendaSaiDaListaERecusaConcluirOuCancelarDepois() throws Exception {
+        long id = novoPaciente(null);
+        String json = mvc.perform(post("/agendamentos").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
+                        .content(agenda(id, "EXAME", "Ultrassom", LocalDateTime.now().plusDays(3))))
+                .andReturn().getResponse().getContentAsString();
+        long ag = om.readTree(json).get("id").asLong();
+        mvc.perform(patch("/agendamentos/" + ag + "/concluir").with(httpBasic("arthur", SENHA)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONCLUIDO"));
+        mvc.perform(get("/agendamentos").param("pacienteId", String.valueOf(id)).with(httpBasic("arthur", SENHA)))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(patch("/agendamentos/" + ag + "/concluir").with(httpBasic("arthur", SENHA)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/agendamentos/" + ag + "/cancelar").with(httpBasic("bruna", SENHA)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void recepcaoNaoVeProntuarioSinaisNemAlertas() throws Exception {
         long id = novoPaciente(null);
         mvc.perform(get("/pacientes/" + id + "/historico").with(httpBasic("bruna", SENHA))).andExpect(status().isForbidden());

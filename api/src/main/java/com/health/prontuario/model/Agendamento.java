@@ -62,7 +62,20 @@ public class Agendamento {
         if (status == StatusAgendamento.CANCELADO) {
             throw new IllegalArgumentException("Este agendamento já está cancelado.");
         }
+        if (status == StatusAgendamento.CONCLUIDO) {
+            throw new IllegalArgumentException("Este agendamento já foi concluído e não pode ser cancelado.");
+        }
         this.status = StatusAgendamento.CANCELADO;
+    }
+
+    public void concluir() {
+        if (status == StatusAgendamento.CANCELADO) {
+            throw new IllegalArgumentException("Este agendamento está cancelado e não pode ser concluído.");
+        }
+        if (status == StatusAgendamento.CONCLUIDO) {
+            throw new IllegalArgumentException("Este agendamento já foi concluído.");
+        }
+        this.status = StatusAgendamento.CONCLUIDO;
     }
 
     public Long getId() { return id; }

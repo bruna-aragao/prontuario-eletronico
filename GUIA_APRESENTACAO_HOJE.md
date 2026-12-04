@@ -25,10 +25,11 @@ O **Prontuário Eletrônico** é um sistema **cliente-servidor** dividido em doi
 * **JUnit 5 + MockMvc:** testes unitários, de integração, persistência e fluxo ponta a ponta (E2E).
 
 ### Cliente Desktop (`desktop/`)
-* **Java 17 + Swing + FlatLaf 3.5.2 (`com.formdev:flatlaf`):** interface visual moderna com cantos arredondados, *placeholders*, botão de mostrar/ocultar senha, sidebar lateral de navegação e cards responsivos.
+* **Java 17 + Swing + FlatLaf 3.5.2 (`com.formdev:flatlaf`):** interface visual moderna com cantos arredondados, *placeholders*, botão de mostrar/ocultar senha, sidebar com cartão de perfil/iniciais, KPIs e transições animadas (`Animacoes.java` com onda ECG no login, indicador pulsante e hover suave).
+* **Gráfico Clínico Nativo (`GraficoSinais.java` em Java2D):** evolução interativa de Frequência Cardíaca, SpO₂, Pressão Arterial e IMC com faixa de referência fisiológica e tooltip ao passar o mouse.
 * **Java 11+ `HttpClient` (`java.net.http`):** comunicação HTTP assíncrona executada em `SwingWorker` para nunca travar a tela.
 * **Jackson Databind (`2.17.2`):** serialização e desserialização JSON segura.
-* **Manipulação de Arquivos (Texto CSV + Binário `config.bin`):** importação de pacientes e leituras CSV com relatório de linhas rejeitadas, exportação CSV em UTF-8 com BOM (compatível com Excel e protegida contra *CSV Formula Injection*) e arquivo binário atômico `~/.prontuario-eletronico/config.bin` com *magic number* `PRCF` (nunca salva senhas).
+* **Manipulação de Arquivos (Texto CSV + PDF 1.4 + Binário `config.bin`):** importação de pacientes e leituras CSV (suportando também PA/peso/altura) com relatório de linhas rejeitadas, exportação CSV em UTF-8 com BOM protegida contra *CSV Formula Injection*, geração de receitas/documentos clínicos em PDF (`ExportadorPdf.java`) e arquivo binário atômico `~/.prontuario-eletronico/config.bin` com *magic number* `PRCF` (nunca salva senhas).
 
 ---
 
