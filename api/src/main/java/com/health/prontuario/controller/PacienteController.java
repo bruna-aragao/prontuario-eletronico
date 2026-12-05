@@ -7,6 +7,8 @@ import com.health.prontuario.service.PacienteService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +26,11 @@ public class PacienteController {
     @GetMapping
     public List<PacienteResponse> listar() {
         return service.listar();
+    }
+
+    @GetMapping("/pagina")
+    public Page<PacienteResponse> listarPaginado(Pageable pageable) {
+        return service.listarPaginado(pageable);
     }
 
     @GetMapping("/filtro")

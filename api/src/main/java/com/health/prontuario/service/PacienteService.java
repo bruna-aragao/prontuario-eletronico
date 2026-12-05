@@ -11,6 +11,8 @@ import com.health.prontuario.repository.PacienteSpecification;
 import com.health.prontuario.repository.UsuarioRepository;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,11 @@ public class PacienteService {
     @Transactional(readOnly = true)
     public List<PacienteResponse> listar() {
         return pacientes.findAllByOrderByNomeAsc().stream().map(PacienteResponse::de).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PacienteResponse> listarPaginado(Pageable pageable) {
+        return pacientes.findAll(pageable).map(PacienteResponse::de);
     }
 
     @Transactional(readOnly = true)
