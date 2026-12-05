@@ -9,6 +9,8 @@ import com.health.prontuario.model.StatusAgendamento;
 import com.health.prontuario.repository.AgendamentoRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,22 @@ public class AgendamentoService {
                 : agenda.findByPacienteIdAndStatusAndDataHoraGreaterThanEqualOrderByDataHoraAsc(
                         pacienteId, StatusAgendamento.AGENDADO, agora);
         return lista.stream().map(AgendamentoResponse::de).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<AgendamentoResponse>> agruparPorEspecialidade() {
+        List<Agendamento> agendamentos = agenda.findByStatus(StatusAgendamento.AGENDADO);
+        return agendamentos.stream()
+                .collect(Collectors.groupingBy(
+                        Agendamento::getDescricao,
+                        Collectors.mapping(AgendamentoResponse::de, Collectors.toList())
+                ));
+    }
+
+    @Transactional(readOnly = true)
+    public List<AgendamentoResponse> listarPorMedico(Long medicoId) {
+        // Implementação futura quando medico_id for adicionado ao agendamento
+        return List.of();
     }
 
     @Transactional

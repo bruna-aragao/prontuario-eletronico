@@ -14,6 +14,7 @@ import com.health.prontuario.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 @Service
 public class UsuarioService {
@@ -147,5 +148,14 @@ public class UsuarioService {
         Usuario u = usuarios.findByLogin(Usuario.normalizar(login))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
         return u.getSenhaAlterada();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> listarEspecialidades() {
+        return usuarios.findAll().stream()
+                .filter(u -> u.getEspecialidade() != null && !u.getEspecialidade().isBlank())
+                .map(Usuario::getEspecialidade)
+                .distinct()
+                .toList();
     }
 }
