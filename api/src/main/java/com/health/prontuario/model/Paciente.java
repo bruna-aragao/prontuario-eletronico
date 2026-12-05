@@ -41,6 +41,27 @@ public class Paciente {
     @Column(length = 250)
     private String endereco;
 
+    @Column(length = 11, unique = true)
+    private String cpf;
+
+    @Column(length = 15, unique = true)
+    private String susNumero;
+
+    @Column(length = 10)
+    private String numero;
+
+    @Column(length = 100)
+    private String complemento;
+
+    @Column(length = 100)
+    private String cidade;
+
+    @Column(length = 2)
+    private String estado;
+
+    @Column(length = 10)
+    private String cep;
+
     protected Paciente() { }
 
     public Paciente(String nome, LocalDate dataNascimento, String usuario) {
@@ -65,6 +86,14 @@ public class Paciente {
 
     public void atualizarDadosPessoais(String nome, String email, String telefone,
                                        String contatoEmergencia, String endereco) {
+        atualizarDadosPessoais(nome, email, telefone, contatoEmergencia, endereco, 
+                              null, null, null, null, null, null, null);
+    }
+
+    public void atualizarDadosPessoais(String nome, String email, String telefone,
+                                       String contatoEmergencia, String endereco, 
+                                       String cpf, String susNumero, String numero, 
+                                       String complemento, String cidade, String estado, String cep) {
         if (nome != null && !nome.isBlank()) {
             this.nome = nome.trim();
         }
@@ -72,6 +101,13 @@ public class Paciente {
         this.telefone = limpar(telefone);
         this.contatoEmergencia = limpar(contatoEmergencia);
         this.endereco = limpar(endereco);
+        this.cpf = limpar(cpf);
+        this.susNumero = limpar(susNumero);
+        this.numero = limpar(numero);
+        this.complemento = limpar(complemento);
+        this.cidade = limpar(cidade);
+        this.estado = limpar(estado);
+        this.cep = limpar(cep);
     }
 
     public void atualizarDadosClinicos(String tipoSanguineo, String alergias, String comorbidades) {
@@ -95,6 +131,13 @@ public class Paciente {
     public String getComorbidades() { return comorbidades; }
     public String getContatoEmergencia() { return contatoEmergencia; }
     public String getEndereco() { return endereco; }
+    public String getCpf() { return cpf; }
+    public String getSusNumero() { return susNumero; }
+    public String getNumero() { return numero; }
+    public String getComplemento() { return complemento; }
+    public String getCidade() { return cidade; }
+    public String getEstado() { return estado; }
+    public String getCep() { return cep; }
 
     @Override
     public String toString() { return "Paciente{id=" + id + ", nome=" + nome + "}"; }

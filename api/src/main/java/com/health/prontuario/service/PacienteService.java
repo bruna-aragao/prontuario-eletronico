@@ -39,7 +39,9 @@ public class PacienteService {
             }
         }
         Paciente p = new Paciente(req.nome(), req.dataNascimento(), loginVinculo);
-        p.atualizarDadosPessoais(req.nome(), req.email(), req.telefone(), req.contatoEmergencia(), req.endereco());
+        p.atualizarDadosPessoais(req.nome(), req.email(), req.telefone(), req.contatoEmergencia(), 
+                                 req.endereco(), req.cpf(), req.susNumero(), req.numero(), 
+                                 req.complemento(), req.cidade(), req.estado(), req.cep());
         p.atualizarDadosClinicos(req.tipoSanguineo(), req.alergias(), req.comorbidades());
         return PacienteResponse.de(pacientes.save(p));
     }
