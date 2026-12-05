@@ -7,8 +7,11 @@ import com.health.prontuario.exception.RecursoNaoEncontradoException;
 import com.health.prontuario.model.Paciente;
 import com.health.prontuario.model.PerfilUsuario;
 import com.health.prontuario.repository.PacienteRepository;
+import com.health.prontuario.repository.PacienteSpecification;
 import com.health.prontuario.repository.UsuarioRepository;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +52,25 @@ public class PacienteService {
     @Transactional(readOnly = true)
     public List<PacienteResponse> listar() {
         return pacientes.findAllByOrderByNomeAsc().stream().map(PacienteResponse::de).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PacienteResponse> buscarComFiltros(String nome, String cpf, String susNumero,
+                                                   LocalDate dataNascimentoInicio,
+                                                   LocalDate dataNascimentoFim,
+                                                   String cidade, String estado,
+                                                   String telefone, String email) {
+        Specification<Paciente> spec = Specification
+                .where(PacienteSpecification.comNome(nome))
+                .and(PacienteSpecification.comCpf(cpf))
+                .and(PacienteSpecification.comSus(susNumero))
+                .and(PacienteSpecification.comDataNascimentoEntre(dataNascimentoInicio, dataNascimentoFim))
+                .and(PacienteSpecification.comCidade(cidade))
+                .and(PacienteSpecification.comEstado(estado))
+                .and(PacienteSpecification.comTelefone(telefone))
+                .and(PacienteSpecification.comEmail(email));
+
+        return pacientes.findAll(spec).stream().map(PacienteResponse::de).toList();
     }
 
     @Transactional(readOnly = true)
