@@ -1,104 +1,98 @@
 # 🚀 PLANO COMPLETO - Implementação de 15+ Funcionalidades
 
 **Branch**: `feat/recepcao-fase1-dados-paciente`  
-**Status**: 64/64 testes passando ✅
+**Status**: 72/72 testes passando ✅ | **Commits**: 1 (Filtros Avançados)
 
 ---
 
-## 📋 FUNCIONALIDADES A IMPLEMENTAR
+## ✅ IMPLEMENTADAS HOJE
 
-### **FASE 1: Backend - Recepção (Semana 1-2)**
+### **Task 1.1 - Filtros Avançados** ✅ 
+- Commit: f6a429c
+- PacienteSpecification com 8 filtros (nome, cpf, sus, data, cidade, estado, telefone, email)
+- Endpoint: `GET /pacientes/filtro?nome=&cpf=&sus=&dataNascimentoInicio=&dataNascimentoFim=&cidade=&estado=&telefone=&email=`
+- 8 testes unitários implementados
+- Resultado: **72/72 testes passando**
 
-#### ✅ Já Implementadas:
-1. ✅ Dados expandidos do Paciente (CPF, SUS, Endereço)
-2. ✅ Entidade Triagem com pré-sintomas
-3. ✅ Endpoints REST da Triagem
+---
 
-#### 📌 A Fazer (Ordem de Dificuldade):
+## 📋 PRÓXIMAS TAREFAS
 
-**FÁCEIS (Dia 1-2):**
-- [ ] **1.1** Filtros Avançados - GET `/pacientes?nome=&cpf=&especialidade=&medico=`
-- [ ] **1.2** Visualizar todos os Pacientes - GET `/pacientes` com paginação
+### **FÁCEIS (Semana 1)**:
+- [ ] **1.2** Listar Pacientes com Paginação - GET `/pacientes?page=0&size=10&sort=nome,asc`
 - [ ] **1.3** Editar Dados do Usuário - PUT `/usuarios/{id}` (perfil)
-- [ ] **1.4** Ver Dados do Paciente - GET `/pacientes/{id}` completo
+- [ ] **1.4** Ver Dados do Paciente - GET `/pacientes/{id}` (autorização por perfil)
 
-**MÉDIAS (Dia 3-4):**
-- [ ] **2.1** Fila de Espera - GET `/fila-espera` + PUT `/fila-espera/{id}/chamar`
+### **MÉDIAS (Semana 2)**:
+- [ ] **2.1** Fila de Espera - GET `/fila-espera` + PUT `/fila-espera/{id}/chamar` (notificação)
 - [ ] **2.2** Separar por Perfil de Médico - GET `/consultas?medico={id}`
-- [ ] **2.3** Marcar Consulta - POST `/agendamentos` com triagem_id
+- [ ] **2.3** Marcar Consulta - POST `/agendamentos` (com triagem_id)
 
-**COMPLEXAS (Dia 5-7):**
-- [ ] **3.1** Gerador de Relatório - POST `/relatorios` (iText 7)
-- [ ] **3.2** Gerador de Receita - POST `/receitas` (iText 7)
-- [ ] **4.1** Autenticação - Altera Senha Obrigatória no 1º login
-- [ ] **4.2** Regras de Senha - Validação complexa + Campo "Esqueci Senha"
-- [ ] **4.3** Perfil de Administrador - Nova role + endpoints admin
-- [ ] **5.1** Notificações - Campo de notificação para todos perfis
+### **COMPLEXAS (Semana 3-4)**:
+- [ ] **3.1** Gerador de Relatório - POST `/relatorios` (iText 7, PDF)
+- [ ] **3.2** Gerador de Receita - POST `/receitas` (iText 7, PDF)
+- [ ] **4.1** Altera Senha Obrigatória - 1º login force change
+- [ ] **4.2** Regras de Senha - Validações + "Esqueci Senha"
+- [ ] **4.3** Perfil de Admin - Nova role + endpoints
+- [ ] **5.1** Notificações - Campo notification para todos perfis
 
-### **FASE 2: Frontend - React (Semana 3+)**
+### **FRONTEND (Semana 4-5)**:
 - [ ] 6.1 Setup React + MUI + Routing
-- [ ] 6.2 Telas de Login/Cadastro
+- [ ] 6.2 Login/Cadastro
 - [ ] 6.3 Dashboard Recepção
-- [ ] 6.4 Formulário de Triagem
-- [ ] 6.5 Integração com Backend
+- [ ] 6.4 Triagem Form
+- [ ] 6.5 Integração API
 
 ---
 
-## 🛠️ COMO EXECUTAR
+## 🎯 PRÓXIMO PASSO: Task 1.2 - Listar Pacientes com Paginação
 
-### Ordem Recomendada:
+**O que fazer:**
+1. Adicionar `PagingAndSortingRepository` em `PacienteRepository`
+2. Atualizar `PacienteService.listar()` para retornar `Page<PacienteResponse>`
+3. Atualizar `PacienteController.listar()` com `@RequestParam Pageable pageable`
+4. Endpoint: `GET /pacientes?page=0&size=10&sort=nome,asc`
+5. Testes: 5+ cenários (paginação, sort, default size)
 
-```
-HOJE (Dia 1):
-├─ 1.1 Filtros Avançados
-├─ 1.2 Listar Pacientes
-└─ 1.3 Editar Usuário
-
-AMANHÃ (Dia 2):
-├─ 1.4 Ver Paciente
-├─ 2.1 Fila de Espera
-└─ 2.2 Separar por Médico
-
-DIA 3:
-├─ 2.3 Marcar Consulta
-├─ 3.1 Relatório
-└─ 3.2 Receita
-
-DIA 4-5:
-├─ 4.1 Altera Senha Obrigatória
-├─ 4.2 Regras de Senha
-└─ 4.3 Perfil Admin
-
-DIA 6-7:
-└─ 5.1 Notificações
-```
+**Tempo estimado**: 30 minutos
 
 ---
 
-## 📊 PROGRESSO
+## 📊 PROGRESSO GERAL
 
-| Tarefa | Status | % | Commits |
-|--------|--------|---|---------|
-| 1.1 Filtros | ⏳ Em Progresso | 0% | - |
-| 1.2 Listar | ⏳ Próximo | 0% | - |
-| 1.3 Editar | 🔘 Pendente | 0% | - |
-| 1.4 Ver | 🔘 Pendente | 0% | - |
-| 2.1 Fila | 🔘 Pendente | 0% | - |
-| 2.2 Médico | 🔘 Pendente | 0% | - |
-| 2.3 Marcar | 🔘 Pendente | 0% | - |
-| 3.1 Relatório | 🔘 Pendente | 0% | - |
-| 3.2 Receita | 🔘 Pendente | 0% | - |
-| 4.1 Senha Obrig | 🔘 Pendente | 0% | - |
-| 4.2 Senha Rules | 🔘 Pendente | 0% | - |
-| 4.3 Admin | 🔘 Pendente | 0% | - |
-| 5.1 Notificações | 🔘 Pendente | 0% | - |
+| Tarefa | Status | Testes | Commit |
+|--------|--------|--------|--------|
+| **1.1 Filtros** | ✅ | 8 | f6a429c |
+| **1.2 Listar** | ⏳ | - | - |
+| 1.3 Editar | 🔘 | - | - |
+| 1.4 Ver | 🔘 | - | - |
+| 2.1 Fila | 🔘 | - | - |
+| 2.2 Médico | 🔘 | - | - |
+| 2.3 Marcar | 🔘 | - | - |
+| 3.1 Relatório | 🔘 | - | - |
+| 3.2 Receita | 🔘 | - | - |
+| 4.1 Senha Obrig | 🔘 | - | - |
+| 4.2 Senha Rules | 🔘 | - | - |
+| 4.3 Admin | 🔘 | - | - |
+| 5.1 Notificações | 🔘 | - | - |
+
+**Total: 1/13 Concluído (7.7%)**
 
 ---
 
-## 🎯 Próximo Passo
+## 💡 DECISÕES DE DESIGN
 
-**Executar**: Task 1.1 - Filtros Avançados
-- Implementar Spring Data JPA Specifications
-- Suporte a querystring: `?nome=&cpf=&especialidade=&medico=&dataInicio=&dataFim=`
-- Testes unitários com 5+ cenários
+### 1. Specification Pattern para Filtros
+- ✅ Usar `JpaSpecificationExecutor` em vez de Query DSL
+- Vantagem: Menos dependências, mais legível
+- Exemplo: `PacienteSpecification.comNome("João").and(comEstado("SP"))`
+
+### 2. Paginação com Spring Data
+- ✅ Usar `Pageable` ao invés de custom pagination
+- Vantagem: Suporte a sort automático, offset/limit padrão
+- Exemplo: `GET /pacientes?page=0&size=10&sort=nome,asc`
+
+### 3. DTOs com Sobrecarga
+- ✅ Manter `PacienteResponse` como record (imutável)
+- Vantagem: Type-safe, Null-safe com record components
 
