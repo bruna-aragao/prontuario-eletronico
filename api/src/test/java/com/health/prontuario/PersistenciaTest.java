@@ -56,7 +56,7 @@ class PersistenciaTest {
     private static final String CHAVE = "glYWVqDfAkaYbLF5GDgW8R+L+8B0dMsBm1Jxw708xqQ=";
     /** Outra chave válida de 32 bytes (todos 0x01), para simular a CRYPTO_KEY trocada por engano. */
     private static final String OUTRA_CHAVE = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
-    private static final String SENHA_INICIAL = "senha123";
+    private static final String SENHA_INICIAL = "Senha@Test123";
     private static final byte[] PDF = "%PDF-1.4 exame ficticio persistido".getBytes(StandardCharsets.US_ASCII);
 
     /** Sobe a aplicação completa sobre o banco em arquivo da pasta informada. */
@@ -80,7 +80,7 @@ class PersistenciaTest {
     private static Gravado gravarTudo(ConfigurableApplicationContext app) {
         PacienteResponse p = app.getBean(PacienteService.class).criar(
                 new PacienteRequest("Maria Persistente", LocalDate.of(1985, 3, 2), "maria.p"));
-        app.getBean(UsuarioService.class).criarAcessoPaciente(new UsuarioRequest("maria.p", "senha456", p.id()));
+        app.getBean(UsuarioService.class).criarAcessoPaciente(new UsuarioRequest("maria.p", "Senha@Test456", p.id()));
 
         RegistroResponse exame = app.getBean(RegistroService.class).criar(p.id(),
                 new RegistroRequest(TipoRegistro.EXAME, "Glicemia", "90", "mg/dL", "Nota secreta persistida"),
@@ -94,7 +94,7 @@ class PersistenciaTest {
         AgendamentoResponse ag = app.getBean(AgendamentoService.class).criar(
                 new AgendamentoRequest(p.id(), TipoAgendamento.CONSULTA, "Clínica geral", daqui3Dias), "bruna");
 
-        app.getBean(UsuarioService.class).alterarSenha("bruna", SENHA_INICIAL, "novaSenha789");
+        app.getBean(UsuarioService.class).alterarSenha("bruna", SENHA_INICIAL, "NovaSenha@789");
         return new Gravado(p.id(), exame.id(), ag.id());
     }
 
@@ -133,10 +133,10 @@ class PersistenciaTest {
             assertTrue(app.getBean(AgendamentoService.class).listarFuturos(g.pacienteId()).stream()
                     .anyMatch(a -> a.id() == g.agendamentoId()));
 
-            // senha trocada continua valendo; a carga inicial não voltou para senha123
+            // senha trocada continua valendo; a carga inicial não voltou para Senha@Test123
             PasswordEncoder encoder = app.getBean(PasswordEncoder.class);
             String hash = app.getBean(UsuarioRepository.class).findByLogin("bruna").orElseThrow().getSenhaHash();
-            assertTrue(encoder.matches("novaSenha789", hash));
+            assertTrue(encoder.matches("NovaSenha@789", hash));
             assertFalse(encoder.matches(SENHA_INICIAL, hash));
         }
     }

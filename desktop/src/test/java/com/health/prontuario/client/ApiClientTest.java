@@ -27,7 +27,7 @@ class ApiClientTest {
     private final AtomicReference<String> ultimaRota = new AtomicReference<>();
 
     private ApiClient cliente() {
-        return new ApiClient("http://localhost:" + servidor.getAddress().getPort() + "/", "medico", "senha123");
+        return new ApiClient("http://localhost:" + servidor.getAddress().getPort() + "/", "medico", "Senha@Test123");
     }
 
     private void responder(String caminho, int status, String corpo) {
@@ -68,7 +68,7 @@ class ApiClientTest {
         assertEquals(Perfil.PACIENTE, u.perfil());
         assertEquals(7L, u.pacienteId());
         String esperado = "Basic " + Base64.getEncoder()
-                .encodeToString("medico:senha123".getBytes(StandardCharsets.UTF_8));
+                .encodeToString("medico:Senha@Test123".getBytes(StandardCharsets.UTF_8));
         assertEquals(esperado, ultimaAutorizacao.get());
     }
 
@@ -192,7 +192,7 @@ class ApiClientTest {
     void apiForaDoArEhExplicadaEmPortugues() {
         int porta = servidor.getAddress().getPort();
         servidor.stop(0);
-        ApiClient c = new ApiClient("http://localhost:" + porta, "medico", "senha123");
+        ApiClient c = new ApiClient("http://localhost:" + porta, "medico", "Senha@Test123");
         ApiException e = assertThrows(ApiException.class, c::me);
         assertEquals(0, e.getStatus());
         assertTrue(e.getMessage().contains("Não foi possível conectar"));
@@ -226,11 +226,11 @@ class ApiClientTest {
         responder("/me/senha", 204, "");
         responder("/me", 200, "{\"login\":\"medico\",\"perfil\":\"MEDICO\",\"pacienteId\":null}");
         ApiClient c = cliente();
-        c.alterarSenha("senha123", "novasenha");
+        c.alterarSenha("Senha@Test123", "NovaSenha@456");
         assertEquals("PUT /me/senha", ultimaRota.get());
-        assertTrue(ultimoCorpo.get().contains("\"novaSenha\":\"novasenha\""));
+        assertTrue(ultimoCorpo.get().contains("\"novaSenha\":\"NovaSenha@456\""));
         c.me();
-        String esperado = "Basic " + Base64.getEncoder().encodeToString("medico:novasenha".getBytes(StandardCharsets.UTF_8));
+        String esperado = "Basic " + Base64.getEncoder().encodeToString("medico:NovaSenha@456".getBytes(StandardCharsets.UTF_8));
         assertEquals(esperado, ultimaAutorizacao.get());
     }
 
@@ -239,10 +239,10 @@ class ApiClientTest {
         responder("/me/senha", 400, "{\"status\":400,\"mensagem\":\"A senha atual está incorreta.\",\"detalhes\":[]}");
         responder("/me", 200, "{\"login\":\"medico\",\"perfil\":\"MEDICO\",\"pacienteId\":null}");
         ApiClient c = cliente();
-        ApiException e = assertThrows(ApiException.class, () -> c.alterarSenha("errada", "novasenha"));
+        ApiException e = assertThrows(ApiException.class, () -> c.alterarSenha("errada", "NovaSenha@456"));
         assertEquals("A senha atual está incorreta.", e.getMessage());
         c.me();
-        String antiga = "Basic " + Base64.getEncoder().encodeToString("medico:senha123".getBytes(StandardCharsets.UTF_8));
+        String antiga = "Basic " + Base64.getEncoder().encodeToString("medico:Senha@Test123".getBytes(StandardCharsets.UTF_8));
         assertEquals(antiga, ultimaAutorizacao.get());
     }
 

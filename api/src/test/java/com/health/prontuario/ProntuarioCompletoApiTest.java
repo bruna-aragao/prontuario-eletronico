@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 class ProntuarioCompletoApiTest {
 
-    private static final String SENHA = "senha123";
+    private static final String SENHA = "Senha@Test123";
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper om;
@@ -41,7 +41,7 @@ class ProntuarioCompletoApiTest {
                   "email": "clara@exemplo.com",
                   "telefone": "(79) 99999-0000",
                   "login": "clara.p",
-                  "senha": "segredo123"
+                  "senha": "Segredo@Clara123"
                 }
                 """;
         String resp = mvc.perform(post("/auth/registrar-paciente")
@@ -54,7 +54,7 @@ class ProntuarioCompletoApiTest {
         long pacienteId = om.readTree(resp).get("pacienteId").asLong();
 
         // Verifica que o perfil não consegue se promover nem acessar rota de recepção/médico
-        mvc.perform(post("/pacientes").with(httpBasic("clara.p", "segredo123"))
+        mvc.perform(post("/pacientes").with(httpBasic("clara.p", "Segredo@Clara123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Fake\",\"dataNascimento\":\"1990-01-01\"}"))
                 .andExpect(status().isForbidden())
@@ -70,7 +70,7 @@ class ProntuarioCompletoApiTest {
                   "endereco": "Rua das Flores, 100"
                 }
                 """;
-        mvc.perform(put("/me").with(httpBasic("clara.p", "segredo123"))
+        mvc.perform(put("/me").with(httpBasic("clara.p", "Segredo@Clara123"))
                         .contentType(MediaType.APPLICATION_JSON).content(update))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nomeExibicao").value("Clara M. Paciente"))
@@ -86,7 +86,7 @@ class ProntuarioCompletoApiTest {
                   "nome": "Lucas Silva",
                   "dataNascimento": "1992-03-10",
                   "login": "lucas.silva",
-                  "senha": "senha123"
+                  "senha": "Senha@Test123"
                 }
                 """;
         String regResp = mvc.perform(post("/auth/registrar-paciente")

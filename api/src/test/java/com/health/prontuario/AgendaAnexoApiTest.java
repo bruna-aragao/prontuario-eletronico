@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 @ActiveProfiles("test")
 class AgendaAnexoApiTest {
 
-    private static final String SENHA = "senha123";
+    private static final String SENHA = "Senha@Test123";
     private static final byte[] PDF = "%PDF-1.4 conteudo do exame".getBytes(StandardCharsets.US_ASCII);
 
     @Autowired MockMvc mvc;

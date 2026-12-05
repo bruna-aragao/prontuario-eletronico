@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 class ProntuarioApiTest {
 
-    private static final String SENHA = "senha123";
+    private static final String SENHA = "Senha@Test123";
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper om;

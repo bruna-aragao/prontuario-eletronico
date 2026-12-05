@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 class FluxoCompletoE2ETest {
 
-    private static final String SENHA = "senha123";
+    private static final String SENHA = "Senha@Test123";
     private static final byte[] PDF = "%PDF-1.4 exame fluxo e2e".getBytes(StandardCharsets.US_ASCII);
 
     @Autowired MockMvc mvc;
@@ -49,7 +49,7 @@ class FluxoCompletoE2ETest {
                   "nome": "Mariana Costa",
                   "dataNascimento": "1994-09-20",
                   "login": "mariana.e2e",
-                  "senha": "segredo123"
+                  "senha": "Segredo@E2E123"
                 }
                 """;
         String cadResp = mvc.perform(post("/auth/registrar-paciente")
@@ -60,7 +60,7 @@ class FluxoCompletoE2ETest {
         long pacienteId = om.readTree(cadResp).get("pacienteId").asLong();
 
         // 2. Paciente edita apenas o nome via PUT /me (demais campos vazios/ausentes -> deve funcionar!)
-        mvc.perform(put("/me").with(httpBasic("mariana.e2e", "segredo123"))
+        mvc.perform(put("/me").with(httpBasic("mariana.e2e", "Segredo@E2E123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nomeExibicao\":\"Mariana Costa Silva\"}"))
                 .andExpect(status().isOk())
@@ -102,22 +102,22 @@ class FluxoCompletoE2ETest {
                 .andExpect(status().isCreated());
 
         // 7. Paciente consulta seu portal completo (vê exame + receita sem nota, sinais com IMC e agenda)
-        mvc.perform(get("/pacientes/" + pacienteId + "/historico").with(httpBasic("mariana.e2e", "segredo123")))
+        mvc.perform(get("/pacientes/" + pacienteId + "/historico").with(httpBasic("mariana.e2e", "Segredo@E2E123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(content().string(not(containsString("Nota secreta E2E"))));
 
-        mvc.perform(get("/pacientes/" + pacienteId + "/sinais").with(httpBasic("mariana.e2e", "segredo123")))
+        mvc.perform(get("/pacientes/" + pacienteId + "/sinais").with(httpBasic("mariana.e2e", "Segredo@E2E123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].imc").value(23.5));
 
-        mvc.perform(get("/agendamentos").with(httpBasic("mariana.e2e", "segredo123")))
+        mvc.perform(get("/agendamentos").with(httpBasic("mariana.e2e", "Segredo@E2E123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Retorno Clínico"));
 
         // 7b. Paciente agenda consulta para si mesmo e cancela (bloqueia agendar para terceiro)
         LocalDateTime proprioHorario = LocalDateTime.now().plusDays(4).withNano(0);
-        String agPacJson = mvc.perform(post("/agendamentos").with(httpBasic("mariana.e2e", "segredo123"))
+        String agPacJson = mvc.perform(post("/agendamentos").with(httpBasic("mariana.e2e", "Segredo@E2E123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pacienteId\":" + pacienteId + ",\"tipo\":\"CONSULTA\",\"descricao\":\"Check-up Geral\",\"dataHora\":\"" + proprioHorario + "\"}"))
                 .andExpect(status().isCreated())
@@ -125,12 +125,12 @@ class FluxoCompletoE2ETest {
                 .andReturn().getResponse().getContentAsString();
         long proprioAgId = om.readTree(agPacJson).get("id").asLong();
 
-        mvc.perform(post("/agendamentos").with(httpBasic("mariana.e2e", "segredo123"))
+        mvc.perform(post("/agendamentos").with(httpBasic("mariana.e2e", "Segredo@E2E123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pacienteId\":" + (pacienteId + 1) + ",\"tipo\":\"CONSULTA\",\"descricao\":\"Outro Paciente\",\"dataHora\":\"" + proprioHorario.plusHours(1) + "\"}"))
                 .andExpect(status().isForbidden());
 
-        mvc.perform(patch("/agendamentos/" + proprioAgId + "/cancelar").with(httpBasic("mariana.e2e", "segredo123")))
+        mvc.perform(patch("/agendamentos/" + proprioAgId + "/cancelar").with(httpBasic("mariana.e2e", "Segredo@E2E123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELADO"));
 

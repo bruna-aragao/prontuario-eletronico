@@ -21,4 +21,4 @@ app:
   crypto:
     key: ${CRYPTO_KEY:}         # Base64 de 32 bytes (AES-256), gerada UMA vez e guardada no .env. Nunca versionar.
   usuarios:
-    senha-inicial: ${SENHA_INICIAL:senha123}   # só para a 1ª execução; troque em Sessão > Alterar senha
+    senha-inicial: ${SENHA_INICIAL:Senha@Inicial123}   # só para a 1ª execução; troque em Sessão > Alterar senha
