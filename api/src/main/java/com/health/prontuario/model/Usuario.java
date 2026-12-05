@@ -1,6 +1,7 @@
 package com.health.prontuario.model;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import java.util.regex.Pattern;
 
 /**
@@ -39,6 +40,15 @@ public class Usuario {
     @Column(length = 40)
     private String registroProfissional;
 
+    @Column(nullable = false)
+    private Boolean senhaAlterada = false;
+
+    @Column
+    private LocalDateTime ultimaAlteracaoSenha;
+
+    @Column(length = 50)
+    private String especialidade;
+
     protected Usuario() { }
 
     public Usuario(String login, String senhaHash, PerfilUsuario perfil) {
@@ -53,6 +63,7 @@ public class Usuario {
         this.senhaHash = senhaHash;
         this.perfil = perfil;
         this.nomeExibicao = this.login;
+        this.senhaAlterada = false;
     }
 
     /** Remove espaços e usa minúsculas, para "Bruna " e "bruna" serem o mesmo login. */
@@ -65,6 +76,8 @@ public class Usuario {
             throw new IllegalArgumentException("Senha inválida");
         }
         this.senhaHash = novoHash;
+        this.senhaAlterada = true;
+        this.ultimaAlteracaoSenha = LocalDateTime.now();
     }
 
     public void atualizarDadosPerfil(String nomeExibicao, String email, String telefone, String registroProfissional) {
@@ -72,6 +85,10 @@ public class Usuario {
         this.email = limpar(email);
         this.telefone = limpar(telefone);
         this.registroProfissional = limpar(registroProfissional);
+    }
+
+    public void setEspecialidade(String especialidade) {
+        this.especialidade = limpar(especialidade);
     }
 
     private static String limpar(String valor) {
@@ -86,6 +103,9 @@ public class Usuario {
     public String getEmail() { return email; }
     public String getTelefone() { return telefone; }
     public String getRegistroProfissional() { return registroProfissional; }
+    public Boolean getSenhaAlterada() { return senhaAlterada; }
+    public LocalDateTime getUltimaAlteracaoSenha() { return ultimaAlteracaoSenha; }
+    public String getEspecialidade() { return especialidade; }
 
     @Override
     public String toString() { return "Usuario{login=" + login + ", perfil=" + perfil + "}"; }

@@ -8,13 +8,9 @@ import com.health.prontuario.dto.UsuarioResponse;
 import com.health.prontuario.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class UsuarioController {
@@ -49,6 +45,13 @@ public class UsuarioController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void alterarSenha(Authentication auth, @Valid @RequestBody SenhaRequest req) {
         service.alterarSenha(auth.getName(), req.senhaAtual(), req.novaSenha());
+    }
+
+    /** Verifica se o usuário precisa alterar a senha no primeiro login. */
+    @GetMapping("/me/senha-alterada")
+    public ResponseEntity<Boolean> verificarSenhaAlterada(Authentication auth) {
+        Boolean senhaAlterada = service.verificarSenhaAlterada(auth.getName());
+        return ResponseEntity.ok(senhaAlterada);
     }
 }
 

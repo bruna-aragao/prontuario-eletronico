@@ -60,6 +60,9 @@ public class UsuarioService {
         if (usuarios.existsByLogin(login) || pacientes.existsByUsuario(login)) {
             throw new IllegalArgumentException("Este login já está em uso. Escolha outro.");
         }
+        // Validar senha conforme regras
+        com.health.prontuario.util.ValidadorSenha.validar(req.senha());
+        
         Paciente p = new Paciente(req.nome(), req.dataNascimento(), login);
         p.atualizarDadosPessoais(req.nome(), req.email(), req.telefone(), null, null);
         p = pacientes.save(p);
@@ -132,7 +135,17 @@ public class UsuarioService {
         if (encoder.matches(novaSenha, u.getSenhaHash())) {
             throw new IllegalArgumentException("A nova senha deve ser diferente da atual.");
         }
+        // Validar senha conforme regras
+        com.health.prontuario.util.ValidadorSenha.validar(novaSenha);
+        
         u.trocarSenhaHash(encoder.encode(novaSenha));
         usuarios.save(u);
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean verificarSenhaAlterada(String login) {
+        Usuario u = usuarios.findByLogin(Usuario.normalizar(login))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+        return u.getSenhaAlterada();
     }
 }
