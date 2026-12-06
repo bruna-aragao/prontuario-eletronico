@@ -7,4 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TriagemRepository extends JpaRepository<Triagem, Long> {
     List<Triagem> findByPacienteIdOrderByDataCriacaoDesc(Long pacienteId);
     List<Triagem> findByStatusOrderByPrioridadeDescDataCriacaoDesc(Triagem.StatusTriagem status);
+    List<Triagem> findByChamadaRealizadaFalseOrderByPrioridadeDescDataCriacaoAsc();
 }

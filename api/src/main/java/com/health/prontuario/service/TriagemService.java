@@ -19,11 +19,14 @@ public class TriagemService {
     private final TriagemRepository triagens;
     private final PacienteRepository pacientes;
     private final UsuarioRepository usuarios;
+    private final NotificacaoService notificacaoService;
 
-    public TriagemService(TriagemRepository triagens, PacienteRepository pacientes, UsuarioRepository usuarios) {
+    public TriagemService(TriagemRepository triagens, PacienteRepository pacientes, UsuarioRepository usuarios,
+            NotificacaoService notificacaoService) {
         this.triagens = triagens;
         this.pacientes = pacientes;
         this.usuarios = usuarios;
+        this.notificacaoService = notificacaoService;
     }
 
     @Transactional
@@ -43,6 +46,12 @@ public class TriagemService {
 
         Triagem t = new Triagem(paciente, req.sintomas(), prioridade, usuario);
         t.atualizarDados(req.sintomas(), req.historicoMedicacoes(), req.alergias(), req.medicamentosEmUso());
+
+        if (req.pressaoArterial() != null || req.frequenciaCardiaca() != null || 
+            req.temperatura() != null || req.peso() != null || req.altura() != null) {
+            t.atualizarSinaisVitais(req.pressaoArterial(), req.frequenciaCardiaca(), 
+                req.temperatura(), req.peso(), req.altura());
+        }
 
         return TriagemResponse.de(triagens.save(t));
     }
@@ -70,6 +79,14 @@ public class TriagemService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<TriagemResponse> listarNaoChamadas() {
+        return triagens.findByChamadaRealizadaFalseOrderByPrioridadeDescDataCriacaoAsc()
+                .stream()
+                .map(TriagemResponse::de)
+                .toList();
+    }
+
     @Transactional
     public TriagemResponse atualizarStatus(Long id, String novoStatus) {
         Triagem t = triagens.findById(id)
@@ -83,5 +100,33 @@ public class TriagemService {
         }
 
         return TriagemResponse.de(triagens.save(t));
+    }
+
+    @Transactional
+    public TriagemResponse atualizarSinaisVitais(Long id, String pressao, String frequencia, 
+            Double temperatura, Double peso, Double altura) {
+        Triagem t = triagens.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Triagem não encontrada"));
+        
+        t.atualizarSinaisVitais(pressao, frequencia, temperatura, peso, altura);
+        return TriagemResponse.de(triagens.save(t));
+    }
+
+    @Transactional
+    public TriagemResponse chamarPaciente(Long id) {
+        Triagem t = triagens.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Triagem não encontrada"));
+        
+        t.marcarChamada();
+        triagens.save(t);
+
+        // Enviar notificação para recepção
+        notificacaoService.criar(
+            t.getCriadaPor(),
+            "Paciente " + t.getPaciente().getNome() + " chamado na triagem",
+            com.health.prontuario.model.Notificacao.TipoNotificacao.INFO
+        );
+
+        return TriagemResponse.de(t);
     }
 }

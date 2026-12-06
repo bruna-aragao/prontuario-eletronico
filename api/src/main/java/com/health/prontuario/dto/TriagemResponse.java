@@ -12,8 +12,14 @@ public record TriagemResponse(
         String historicoMedicacoes,
         String alergias,
         String medicamentosEmUso,
+        String pressaoArterial,
+        String frequenciaCardiaca,
+        Double temperatura,
+        Double peso,
+        Double altura,
         String prioridade,
         String status,
+        Boolean chamadaRealizada,
         String criadaPorLogin) {
 
     public static TriagemResponse de(Triagem t) {
@@ -26,8 +32,14 @@ public record TriagemResponse(
                 t.getHistoricoMedicacoes(),
                 t.getAlergias(),
                 t.getMedicamentosEmUso(),
+                t.getPressaoArterial(),
+                t.getFrequenciaCardiaca(),
+                t.getTemperatura(),
+                t.getPeso(),
+                t.getAltura(),
                 t.getPrioridade().toString(),
                 t.getStatus().toString(),
+                t.getChamadaRealizada(),
                 t.getCriadaPor() != null ? t.getCriadaPor().getLogin() : null);
     }
 }

@@ -17,6 +17,10 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
 
     List<Notificacao> findByUsuarioAndLidaFalseOrderByDataCriacaoDesc(Usuario usuario);
 
+    List<Notificacao> findByUsuarioIdOrderByDataCriacaoDesc(Long usuarioId);
+
+    List<Notificacao> findByUsuarioIdAndLidaFalseOrderByDataCriacaoDesc(Long usuarioId);
+
     long countByUsuarioAndLidaFalse(Usuario usuario);
 
     @Query("SELECT n FROM Notificacao n WHERE n.usuario = :usuario ORDER BY n.dataCriacao DESC")

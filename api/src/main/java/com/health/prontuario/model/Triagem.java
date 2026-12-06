@@ -30,6 +30,21 @@ public class Triagem {
     @Column(length = 255)
     private String medicamentosEmUso;
 
+    @Column(length = 100)
+    private String pressaoArterial;
+
+    @Column(length = 100)
+    private String frequenciaCardiaca;
+
+    @Column
+    private Double temperatura;
+
+    @Column
+    private Double peso;
+
+    @Column
+    private Double altura;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Prioridade prioridade;
@@ -37,6 +52,9 @@ public class Triagem {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatusTriagem status;
+
+    @Column(nullable = false)
+    private Boolean chamadaRealizada = false;
 
     @ManyToOne
     @JoinColumn(name = "criada_por")
@@ -57,6 +75,7 @@ public class Triagem {
         this.status = StatusTriagem.AGUARDANDO;
         this.dataCriacao = LocalDateTime.now();
         this.criadaPor = criadaPor;
+        this.chamadaRealizada = false;
     }
 
     public void atualizarDados(String sintomas, String historico, String alergias, String medicamentos) {
@@ -64,6 +83,14 @@ public class Triagem {
         this.historicoMedicacoes = limpar(historico);
         this.alergias = limpar(alergias);
         this.medicamentosEmUso = limpar(medicamentos);
+    }
+
+    public void atualizarSinaisVitais(String pressao, String frequencia, Double temp, Double peso, Double altura) {
+        this.pressaoArterial = limpar(pressao);
+        this.frequenciaCardiaca = limpar(frequencia);
+        this.temperatura = temp;
+        this.peso = peso;
+        this.altura = altura;
     }
 
     public void atualizarStatus(StatusTriagem novoStatus) {
@@ -78,6 +105,10 @@ public class Triagem {
         }
     }
 
+    public void marcarChamada() {
+        this.chamadaRealizada = true;
+    }
+
     private static String limpar(String valor) {
         return (valor == null || valor.isBlank()) ? null : valor.trim();
     }
@@ -89,8 +120,14 @@ public class Triagem {
     public String getHistoricoMedicacoes() { return historicoMedicacoes; }
     public String getAlergias() { return alergias; }
     public String getMedicamentosEmUso() { return medicamentosEmUso; }
+    public String getPressaoArterial() { return pressaoArterial; }
+    public String getFrequenciaCardiaca() { return frequenciaCardiaca; }
+    public Double getTemperatura() { return temperatura; }
+    public Double getPeso() { return peso; }
+    public Double getAltura() { return altura; }
     public Prioridade getPrioridade() { return prioridade; }
     public StatusTriagem getStatus() { return status; }
+    public Boolean getChamadaRealizada() { return chamadaRealizada; }
     public Usuario getCriadaPor() { return criadaPor; }
 
     @Override

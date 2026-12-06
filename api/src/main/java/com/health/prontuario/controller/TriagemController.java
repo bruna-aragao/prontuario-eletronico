@@ -40,8 +40,29 @@ public class TriagemController {
         return service.listarAguardando();
     }
 
+    @GetMapping("/fila/nao-chamadas")
+    public List<TriagemResponse> listarNaoChamadas() {
+        return service.listarNaoChamadas();
+    }
+
     @PutMapping("/{id}/status")
     public TriagemResponse atualizarStatus(@PathVariable Long id, @RequestParam String status) {
         return service.atualizarStatus(id, status);
+    }
+
+    @PutMapping("/{id}/sinais-vitais")
+    public TriagemResponse atualizarSinaisVitais(
+            @PathVariable Long id,
+            @RequestParam(required = false) String pressao,
+            @RequestParam(required = false) String frequencia,
+            @RequestParam(required = false) Double temperatura,
+            @RequestParam(required = false) Double peso,
+            @RequestParam(required = false) Double altura) {
+        return service.atualizarSinaisVitais(id, pressao, frequencia, temperatura, peso, altura);
+    }
+
+    @PatchMapping("/{id}/chamar")
+    public TriagemResponse chamarPaciente(@PathVariable Long id) {
+        return service.chamarPaciente(id);
     }
 }
