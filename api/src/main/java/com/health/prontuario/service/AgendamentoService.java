@@ -62,8 +62,28 @@ public class AgendamentoService {
 
     @Transactional(readOnly = true)
     public List<AgendamentoResponse> listarPorMedico(Long medicoId) {
-        // Implementação futura quando medico_id for adicionado ao agendamento
-        return List.of();
+        return agenda.findByMedicoId(medicoId)
+                .stream()
+                .map(AgendamentoResponse::de)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AgendamentoResponse> filtrar(Long pacienteId, String especialidade, Long medicoId, 
+            String status, LocalDateTime dataInicio, LocalDateTime dataFim) {
+        StatusAgendamento statusEnum = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                statusEnum = StatusAgendamento.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                // Status inválido, ignora
+            }
+        }
+        
+        return agenda.filtrar(pacienteId, especialidade, medicoId, statusEnum, dataInicio, dataFim)
+                .stream()
+                .map(AgendamentoResponse::de)
+                .toList();
     }
 
     @Transactional

@@ -6,6 +6,7 @@ import com.health.prontuario.service.AgendamentoService;
 import com.health.prontuario.service.PacienteService;
 import com.health.prontuario.service.UsuarioService;
 import jakarta.validation.Valid;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,15 +71,25 @@ public class AgendamentoController {
         return ResponseEntity.ok(especialidades);
     }
 
-    @GetMapping("/por-medico/{medicoId}")
-    public ResponseEntity<List<AgendamentoResponse>> listarPorMedico(
-            @PathVariable Long medicoId,
+    @GetMapping("/filtrar")
+    public List<AgendamentoResponse> filtrar(
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String especialidade,
+            @RequestParam(required = false) Long medicoId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String dataInicio,
+            @RequestParam(required = false) String dataFim,
             Authentication auth) {
         if (!isMedicoOuRecepcao(auth)) {
-            return ResponseEntity.status(403).build();
+            throw new AccessDeniedException("Apenas médicos e recepção podem usar filtros avançados");
         }
-        List<AgendamentoResponse> agendamentos = service.listarPorMedico(medicoId);
-        return ResponseEntity.ok(agendamentos);
+        
+        LocalDateTime dtInicio = dataInicio != null && !dataInicio.isBlank() ? 
+                LocalDateTime.parse(dataInicio) : null;
+        LocalDateTime dtFim = dataFim != null && !dataFim.isBlank() ? 
+                LocalDateTime.parse(dataFim) : null;
+        
+        return service.filtrar(pacienteId, especialidade, medicoId, status, dtInicio, dtFim);
     }
 
     @PatchMapping("/{id}/cancelar")

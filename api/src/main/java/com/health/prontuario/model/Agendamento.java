@@ -25,6 +25,13 @@ public class Agendamento {
     @Column(nullable = false, length = 100)
     private String descricao;
 
+    @Column(length = 100)
+    private String especialidade;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "medico_id")
+    private Usuario medico;
+
     @Column(nullable = false)
     private LocalDateTime dataHora;
 
@@ -78,10 +85,20 @@ public class Agendamento {
         this.status = StatusAgendamento.CONCLUIDO;
     }
 
+    public void atribuirMedico(Usuario medico) {
+        this.medico = medico;
+    }
+
+    public void atribuirEspecialidade(String especialidade) {
+        this.especialidade = (especialidade == null || especialidade.isBlank()) ? null : especialidade.trim();
+    }
+
     public Long getId() { return id; }
     public Paciente getPaciente() { return paciente; }
     public TipoAgendamento getTipo() { return tipo; }
     public String getDescricao() { return descricao; }
+    public String getEspecialidade() { return especialidade; }
+    public Usuario getMedico() { return medico; }
     public LocalDateTime getDataHora() { return dataHora; }
     public StatusAgendamento getStatus() { return status; }
     public String getCriadoPor() { return criadoPor; }
