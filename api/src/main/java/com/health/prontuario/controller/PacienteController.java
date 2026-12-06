@@ -67,4 +67,16 @@ public class PacienteController {
                                                        @Valid @RequestBody DadosClinicosRequest req) {
         return service.atualizarDadosClinicos(id, req);
     }
+
+    @PutMapping("/{id}")
+    public PacienteResponse atualizar(@PathVariable Long id,
+                                     @Valid @RequestBody PacienteRequest req,
+                                     Authentication auth) {
+        return service.atualizar(id, req, auth.getName());
+    }
+
+    @GetMapping("/{id}/completo")
+    public PacienteResponse buscarCompleto(@PathVariable Long id, Authentication auth) {
+        return service.buscarCompleto(id, auth.getName());
+    }
 }

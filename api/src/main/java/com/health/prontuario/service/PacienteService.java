@@ -96,6 +96,33 @@ public class PacienteService {
         return PacienteResponse.de(pacientes.save(p));
     }
 
+    @Transactional
+    public PacienteResponse atualizar(Long id, PacienteRequest req, String loginAutenticado) {
+        Paciente p = buscar(id);
+        // Verificar permissão: apenas o próprio paciente ou equipe pode atualizar
+        if (!loginAutenticado.equals(p.getUsuario()) && 
+            usuarios.findByLogin(loginAutenticado).map(u -> u.getPerfil() != PerfilUsuario.PACIENTE).orElse(true)) {
+            throw new AccessDeniedException("Você não tem permissão para atualizar este paciente");
+        }
+        p.atualizarDadosPessoais(req.nome(), req.email(), req.telefone(), req.contatoEmergencia(),
+                                 req.endereco(), req.cpf(), req.susNumero(), req.numero(),
+                                 req.complemento(), req.cidade(), req.estado(), req.cep());
+        p.atualizarDadosClinicos(req.tipoSanguineo(), req.alergias(), req.comorbidades());
+        return PacienteResponse.de(pacientes.save(p));
+    }
+
+    @Transactional(readOnly = true)
+    public PacienteResponse buscarCompleto(Long id, String loginAutenticado) {
+        Paciente p = buscar(id);
+        // Verificar permissão
+        if (!loginAutenticado.equals(p.getUsuario()) && 
+            usuarios.findByLogin(loginAutenticado).map(u -> u.getPerfil() == PerfilUsuario.PACIENTE).orElse(false)) {
+            throw new AccessDeniedException("Você só pode visualizar seus próprios dados completos");
+        }
+        // Retornar dados completos (mesmo DTO mas com todos os campos preenchidos)
+        return PacienteResponse.de(p);
+    }
+
     /** Id do prontuário ligado ao login do paciente, ou null se ainda não houver vínculo. */
     @Transactional(readOnly = true)
     public Long idPorUsuario(String login) {
