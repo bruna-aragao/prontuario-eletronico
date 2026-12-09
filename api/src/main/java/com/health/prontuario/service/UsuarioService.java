@@ -25,6 +25,7 @@ import java.util.HexFormat;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,16 +45,19 @@ public class UsuarioService {
     private final PasswordEncoder encoder;
     private final NotificacaoService notificacoes;
     private final AuditoriaService auditoria;
+    private final boolean exporCodigoDev;
 
     public UsuarioService(UsuarioRepository usuarios, PacienteRepository pacientes,
                           TokenRecuperacaoRepository tokens, PasswordEncoder encoder,
-                          NotificacaoService notificacoes, AuditoriaService auditoria) {
+                          NotificacaoService notificacoes, AuditoriaService auditoria,
+                          @Value("${app.auth.expor-codigo-dev:false}") boolean exporCodigoDev) {
         this.usuarios = usuarios;
         this.pacientes = pacientes;
         this.tokens = tokens;
         this.encoder = encoder;
         this.notificacoes = notificacoes;
         this.auditoria = auditoria;
+        this.exporCodigoDev = exporCodigoDev;
     }
 
     /** Recepção/Admin cria conta do paciente já cadastrado, exigindo troca no 1º login. */
@@ -203,11 +207,19 @@ public class UsuarioService {
         }
         String codigo = gerarCodigoSeguro();
         tokens.save(new TokenRecuperacao(login, sha256(codigo), Instant.now().plus(15, ChronoUnit.MINUTES)));
-        log.info("Código de recuperação para {}: {}", login, codigo);
-        notificacoes.notificarPerfil(PerfilUsuario.ADMIN,
-                "Solicitação de recuperação de senha",
-                "Usuário '" + login + "' solicitou redefinição. Código (ambiente dev): " + codigo,
-                "SEGURANCA", "/admin");
+        if (exporCodigoDev) {
+            log.info("Código de recuperação (dev) para {}: {}", login, codigo);
+            notificacoes.notificarPerfil(PerfilUsuario.ADMIN,
+                    "Solicitação de recuperação de senha",
+                    "Usuário '" + login + "' solicitou redefinição. Código (ambiente dev): " + codigo,
+                    "SEGURANCA", "/admin");
+        } else {
+            log.info("Token de recuperação emitido para usuário {}", login);
+            notificacoes.notificarPerfil(PerfilUsuario.ADMIN,
+                    "Solicitação de recuperação de senha",
+                    "Usuário '" + login + "' solicitou redefinição de senha.",
+                    "SEGURANCA", "/admin");
+        }
         auditoria.registrar(login, "SOLICITACAO_RECUPERACAO_SENHA", "Token temporário gerado (15 min)");
     }
 

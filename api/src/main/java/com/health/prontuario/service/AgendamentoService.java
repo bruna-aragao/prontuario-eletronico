@@ -123,7 +123,7 @@ public class AgendamentoService {
                 .filter(u -> u.getPerfil() == PerfilUsuario.MEDICO)
                 .collect(Collectors.toMap(Usuario::getLogin, Usuario::getNomeExibicao, (a, b) -> a));
 
-        return agenda.findAll().stream()
+        return agenda.findAllComPaciente().stream()
                 .filter(a -> pacienteId == null || a.getPaciente().getId().equals(pacienteId))
                 .filter(a -> status != null ? a.getStatus() == status
                         : (!usarJanelaFuturaPadrao || a.getStatus() == StatusAgendamento.AGENDADO))

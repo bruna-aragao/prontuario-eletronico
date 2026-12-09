@@ -95,7 +95,7 @@ public class TriagemService {
                 .thenComparingInt(t -> t.getPrioridade().getOrdem())
                 .thenComparing(Triagem::getCriadoEm);
 
-        return repo.findAll().stream()
+        return repo.findAllComPaciente().stream()
                 .filter(t -> prioridade == null || t.getPrioridade() == prioridade)
                 .filter(t -> status == null || t.getStatus() == status)
                 .filter(t -> filtroNorm == null || filtroNorm.equals(t.getMedicoDestino()))
@@ -109,7 +109,7 @@ public class TriagemService {
     @Transactional(readOnly = true)
     public PainelChamadaResponse painelChamada() {
         Map<String, String> medicos = mapaMedicos();
-        List<Triagem> todos = repo.findAll();
+        List<Triagem> todos = repo.findAllComPaciente();
 
         List<PainelChamadaResponse.PainelItem> chamadas = todos.stream()
                 .filter(t -> t.getStatus() == StatusTriagem.CHAMADO || t.getStatus() == StatusTriagem.EM_ATENDIMENTO)

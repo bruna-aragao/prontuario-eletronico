@@ -218,6 +218,10 @@ class WebRecursosApiTest {
                 .andExpect(jsonPath("$.ultimaChamada.nomeExibicao").value("Paciente Fila Teste"))
                 .andExpect(jsonPath("$.ultimaChamada.salaConsultorio").value("Consultório 01 - Cardiologia"));
 
+        // Paciente não acessa painel interno da equipe (proteção LGPD)
+        mvc.perform(get("/triagens/painel").with(httpBasic("felipe", SENHA_INICIAL)))
+                .andExpect(status().isForbidden());
+
         // Admin acessa dashboard, cria médico, desativa/reativa e consulta auditoria
         mvc.perform(get("/admin/dashboard").with(httpBasic("admin", SENHA_INICIAL)))
                 .andExpect(status().isOk())

@@ -6,3 +6,5 @@ spring:
 app:
   crypto:
     key: glYWVqDfAkaYbLF5GDgW8R+L+8B0dMsBm1Jxw708xqQ=
+  auth:
+    expor-codigo-dev: true

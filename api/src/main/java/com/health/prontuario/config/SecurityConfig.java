@@ -20,6 +20,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -45,6 +46,7 @@ public class SecurityConfig {
             .headers(h -> h
                 .contentTypeOptions(Customizer.withDefaults())
                 .frameOptions(f -> f.deny())
+                .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
                 .cacheControl(Customizer.withDefaults()))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, e) -> escreverErro(
@@ -78,7 +80,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/pacientes/*/sinais").hasAnyRole("MEDICO", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/pacientes/*/sinais").hasAnyRole("MEDICO", "PACIENTE", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/alertas").hasAnyRole("MEDICO", "ADMIN")
-                .requestMatchers(HttpMethod.GET, "/triagens/painel").authenticated()
+                .requestMatchers(HttpMethod.GET, "/triagens/painel").hasAnyRole("RECEPCAO", "MEDICO", "ADMIN")
                 .requestMatchers("/triagens", "/triagens/**").hasAnyRole("RECEPCAO", "MEDICO", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/agendamentos").hasAnyRole("RECEPCAO", "MEDICO", "PACIENTE", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/agendamentos").hasAnyRole("RECEPCAO", "MEDICO", "PACIENTE", "ADMIN")
@@ -94,7 +96,7 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cfg.setAllowedHeaders(List.of("*"));
+        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));
         cfg.setExposedHeaders(List.of("Content-Disposition"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cfg);

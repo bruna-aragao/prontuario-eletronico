@@ -61,6 +61,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   });
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      setToken(null);
+    }
     let message = `Erro na comunicação com o servidor (${response.status}).`;
     try {
       const json = (await response.json()) as { mensagem?: string; message?: string };

@@ -36,8 +36,7 @@ public class TrocaSenhaFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String uri = req.getRequestURI();
-        if (auth != null && auth.isAuthenticated() && !rotaLiberada(uri)) {
+        if (auth != null && auth.isAuthenticated() && !rotaLiberada(req)) {
             boolean precisa = usuarios.findByLogin(auth.getName())
                     .map(u -> u.isPrecisaTrocarSenha())
                     .orElse(false);
@@ -55,7 +54,12 @@ public class TrocaSenhaFilter extends OncePerRequestFilter {
         chain.doFilter(req, res);
     }
 
-    private static boolean rotaLiberada(String uri) {
-        return "/me".equals(uri) || "/me/senha".equals(uri) || uri.startsWith("/auth/") || "/error".equals(uri);
+    private static boolean rotaLiberada(HttpServletRequest req) {
+        String uri = req.getRequestURI();
+        String metodo = req.getMethod();
+        return ("GET".equalsIgnoreCase(metodo) && "/me".equals(uri))
+                || ("PUT".equalsIgnoreCase(metodo) && "/me/senha".equals(uri))
+                || uri.startsWith("/auth/")
+                || "/error".equals(uri);
     }
 }

@@ -25,7 +25,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final long JANELA_MS = 60_000L;
-    private static final int LIMITE_AUTH = 120;
+    private static final int LIMITE_ME = 120;
+    private static final int LIMITE_LOGIN = 20;
+    private static final int LIMITE_RECUPERACAO = 10;
     private static final int LIMITE_CADASTRO = 30;
 
     private final ConcurrentHashMap<String, Deque<Long>> historico = new ConcurrentHashMap<>();
@@ -52,7 +54,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     }
                 });
             }
-            String chave = req.getRemoteAddr() + "|" + uri;
+            String chave = extrairIpCliente(req) + "|" + uri;
             Deque<Long> timestamps = historico.computeIfAbsent(chave, k -> new ArrayDeque<>());
             synchronized (timestamps) {
                 while (!timestamps.isEmpty() && agora - timestamps.peekFirst() > JANELA_MS) {
@@ -74,19 +76,33 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(req, res);
     }
 
+    private static String extrairIpCliente(HttpServletRequest req) {
+        String realIp = req.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+        String forwarded = req.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            int virgula = forwarded.indexOf(',');
+            return (virgula > 0 ? forwarded.substring(0, virgula) : forwarded).trim();
+        }
+        return req.getRemoteAddr();
+    }
+
     private static int limiteParaRota(String uri, String metodo) {
         if ("POST".equalsIgnoreCase(metodo)) {
-            if ("/auth/registrar-paciente".equals(uri)
-                    || "/auth/esqueci-senha".equals(uri)
-                    || "/auth/redefinir-senha".equals(uri)) {
+            if ("/auth/esqueci-senha".equals(uri) || "/auth/redefinir-senha".equals(uri)) {
+                return LIMITE_RECUPERACAO;
+            }
+            if ("/auth/registrar-paciente".equals(uri)) {
                 return LIMITE_CADASTRO;
             }
             if ("/auth/login".equals(uri)) {
-                return LIMITE_AUTH;
+                return LIMITE_LOGIN;
             }
         }
         if ("GET".equalsIgnoreCase(metodo) && "/me".equals(uri)) {
-            return LIMITE_AUTH;
+            return LIMITE_ME;
         }
         return 0;
     }

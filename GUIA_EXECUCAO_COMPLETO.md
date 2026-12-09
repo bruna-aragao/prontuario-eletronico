@@ -13,7 +13,16 @@ Este guia descreve como executar a versão **Web (React + TypeScript)**, a **API
 
 ---
 
-## 2. Modo Rápido Local (API em Memória + Frontend Web + Desktop Opcional)
+## 2. Modo Rápido Local (Comandos Curtos e Padrão)
+
+Você pode subir tudo em **1 único terminal** usando os atalhos da raiz do projeto:
+
+* `./iniciar.sh dev` *(ou `make dev`)* — sobe a **API (porta 8080)** e o **Frontend Web (porta 5173)** juntos em um terminal.
+* `./iniciar.sh api` *(ou `make api`)* — sobe apenas a **API**.
+* `./iniciar.sh web` *(ou `make web`)* — sobe apenas o **Frontend Web**.
+* `./iniciar.sh desktop` *(ou `make desktop`)* — sobe o cliente **Desktop Swing**.
+
+Caso prefira rodar os comandos completos manualmente:
 
 1. **Terminal 1 — Subir a API Spring Boot (perfil `dev`):**
    ```bash
