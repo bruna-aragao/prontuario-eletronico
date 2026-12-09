@@ -72,12 +72,12 @@ class UsuariosApiTest {
     void recepcaoCriaAcessoDoPacienteEEleEntra() throws Exception {
         long id = novoPaciente("Marta Souza");
         mvc.perform(post("/usuarios").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("marta", "minhasenha", id)))
+                        .content(corpoUsuario("marta", "Minha@123", id)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.perfil").value("PACIENTE"))
                 .andExpect(jsonPath("$.pacienteId").value(id))
-                .andExpect(content().string(not(containsString("minhasenha"))));
-        mvc.perform(get("/me").with(httpBasic("marta", "minhasenha")))
+                .andExpect(content().string(not(containsString("Minha@123"))));
+        mvc.perform(get("/me").with(httpBasic("marta", "Minha@123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pacienteId").value(id));
     }
@@ -86,17 +86,17 @@ class UsuariosApiTest {
     void criarAcessoRecusaLoginRepetidoSenhaCurtaEPacienteInexistente() throws Exception {
         long id = novoPaciente("Rui Lima");
         mvc.perform(post("/usuarios").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("arthur", "outrasenha", id)))
+                        .content(corpoUsuario("arthur", "Outra@123", id)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value(containsString("já está em uso")));
         mvc.perform(post("/usuarios").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
                         .content(corpoUsuario("rui", "123", id)))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/usuarios").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("Rui Lima", "umasenha", id)))
+                        .content(corpoUsuario("Rui Lima", "UmaSenha@123", id)))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/usuarios").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("fantasma", "umasenha", 999999)))
+                        .content(corpoUsuario("fantasma", "UmaSenha@123", 999999)))
                 .andExpect(status().isNotFound());
     }
 
@@ -104,10 +104,10 @@ class UsuariosApiTest {
     void soARecepcaoCriaAcessos() throws Exception {
         long id = novoPaciente("Lia Costa");
         mvc.perform(post("/usuarios").with(httpBasic("arthur", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("lia", "umasenha", id)))
+                        .content(corpoUsuario("lia", "UmaSenha@123", id)))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/usuarios").with(httpBasic("felipe", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("lia", "umasenha", id)))
+                        .content(corpoUsuario("lia", "UmaSenha@123", id)))
                 .andExpect(status().isForbidden());
     }
 
@@ -115,21 +115,21 @@ class UsuariosApiTest {
     void trocaDeSenhaFuncionaERecusaSenhaAtualErrada() throws Exception {
         long id = novoPaciente("Teo Alves");
         mvc.perform(post("/usuarios").with(httpBasic("bruna", SENHA)).contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoUsuario("teo", "senhaantiga", id)))
+                        .content(corpoUsuario("teo", "Antiga@123", id)))
                 .andExpect(status().isCreated());
 
-        mvc.perform(put("/me/senha").with(httpBasic("teo", "senhaantiga")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"senhaAtual\":\"errada\",\"novaSenha\":\"senhanova1\"}"))
+        mvc.perform(put("/me/senha").with(httpBasic("teo", "Antiga@123")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"errada\",\"novaSenha\":\"NovaSenha@1\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value(containsString("senha atual")));
-        mvc.perform(put("/me/senha").with(httpBasic("teo", "senhaantiga")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"senhaAtual\":\"senhaantiga\",\"novaSenha\":\"abc\"}"))
+        mvc.perform(put("/me/senha").with(httpBasic("teo", "Antiga@123")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"Antiga@123\",\"novaSenha\":\"abc\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(put("/me/senha").with(httpBasic("teo", "senhaantiga")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"senhaAtual\":\"senhaantiga\",\"novaSenha\":\"senhanova1\"}"))
+        mvc.perform(put("/me/senha").with(httpBasic("teo", "Antiga@123")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senhaAtual\":\"Antiga@123\",\"novaSenha\":\"NovaSenha@1\"}"))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(get("/me").with(httpBasic("teo", "senhaantiga"))).andExpect(status().isUnauthorized());
-        mvc.perform(get("/me").with(httpBasic("teo", "senhanova1"))).andExpect(status().isOk());
+        mvc.perform(get("/me").with(httpBasic("teo", "Antiga@123"))).andExpect(status().isUnauthorized());
+        mvc.perform(get("/me").with(httpBasic("teo", "NovaSenha@1"))).andExpect(status().isOk());
     }
 }

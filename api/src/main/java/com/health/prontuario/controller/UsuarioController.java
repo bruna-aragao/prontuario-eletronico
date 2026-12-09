@@ -1,12 +1,15 @@
 package com.health.prontuario.controller;
 
+import com.health.prontuario.dto.MedicoResumoResponse;
 import com.health.prontuario.dto.SenhaRequest;
 import com.health.prontuario.dto.UsuarioRequest;
 import com.health.prontuario.dto.UsuarioResponse;
 import com.health.prontuario.service.UsuarioService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,11 +25,17 @@ public class UsuarioController {
         this.service = service;
     }
 
-    /** Recepção cria o acesso de um paciente já cadastrado. */
+    /** Recepção/Admin cria o acesso de um paciente já cadastrado (troca obrigatória no 1º acesso). */
     @PostMapping("/usuarios")
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioResponse criar(@Valid @RequestBody UsuarioRequest req) {
         return service.criarAcessoPaciente(req);
+    }
+
+    /** Qualquer usuário autenticado lista médicos ativos para agendamento/triagem. */
+    @GetMapping("/medicos")
+    public List<MedicoResumoResponse> listarMedicos() {
+        return service.listarMedicosAtivos();
     }
 
     /** Qualquer usuário logado troca a própria senha. */

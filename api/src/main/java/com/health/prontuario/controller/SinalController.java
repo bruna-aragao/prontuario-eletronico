@@ -30,7 +30,7 @@ public class SinalController {
     @GetMapping
     public List<SinalHistoricoResponse> listar(@PathVariable Long id, Authentication auth) {
         boolean medico = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MEDICO"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MEDICO") || a.getAuthority().equals("ROLE_ADMIN"));
         return service.listar(id, medico, auth.getName());
     }
 }

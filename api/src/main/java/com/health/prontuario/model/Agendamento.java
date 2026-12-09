@@ -21,9 +21,17 @@ public class Agendamento {
     @Column(nullable = false)
     private TipoAgendamento tipo;
 
-    /** Especialidade da consulta ou nome do exame. Não é dado clínico: só o que a recepção precisa saber. */
+    /** Especialidade da consulta ou nome do exame. */
     @Column(nullable = false, length = 100)
     private String descricao;
+
+    /** Login do médico responsável pela consulta (permite separar filas por profissional). */
+    @Column(length = 30)
+    private String medicoLogin;
+
+    /** Especialidade clínica vinculada ao agendamento para filtros na recepção. */
+    @Column(length = 80)
+    private String especialidade;
 
     @Column(nullable = false)
     private LocalDateTime dataHora;
@@ -42,6 +50,12 @@ public class Agendamento {
 
     public Agendamento(Paciente paciente, TipoAgendamento tipo, String descricao,
                        LocalDateTime dataHora, String criadoPor) {
+        this(paciente, tipo, descricao, dataHora, criadoPor, null, null);
+    }
+
+    public Agendamento(Paciente paciente, TipoAgendamento tipo, String descricao,
+                       LocalDateTime dataHora, String criadoPor,
+                       String medicoLogin, String especialidade) {
         if (paciente == null || tipo == null || dataHora == null) {
             throw new IllegalArgumentException("Paciente, tipo e data/hora são obrigatórios");
         }
@@ -56,6 +70,8 @@ public class Agendamento {
         this.descricao = descricao.trim();
         this.dataHora = dataHora;
         this.criadoPor = criadoPor;
+        this.medicoLogin = (medicoLogin == null || medicoLogin.isBlank()) ? null : Usuario.normalizar(medicoLogin);
+        this.especialidade = (especialidade == null || especialidade.isBlank()) ? null : especialidade.trim();
     }
 
     public void cancelar() {
@@ -82,6 +98,8 @@ public class Agendamento {
     public Paciente getPaciente() { return paciente; }
     public TipoAgendamento getTipo() { return tipo; }
     public String getDescricao() { return descricao; }
+    public String getMedicoLogin() { return medicoLogin; }
+    public String getEspecialidade() { return especialidade; }
     public LocalDateTime getDataHora() { return dataHora; }
     public StatusAgendamento getStatus() { return status; }
     public String getCriadoPor() { return criadoPor; }

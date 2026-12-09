@@ -5,8 +5,10 @@ import com.health.prontuario.dto.PacienteRequest;
 import com.health.prontuario.dto.PacienteResponse;
 import com.health.prontuario.dto.RegistroRequest;
 import com.health.prontuario.dto.SinalRequest;
+import com.health.prontuario.dto.TriagemRequest;
 import com.health.prontuario.integration.FonteLeituras;
 import com.health.prontuario.integration.MonitorSimulado;
+import com.health.prontuario.model.PrioridadeManchester;
 import com.health.prontuario.model.TipoAgendamento;
 import com.health.prontuario.model.TipoRegistro;
 import com.health.prontuario.repository.PacienteRepository;
@@ -14,6 +16,7 @@ import com.health.prontuario.service.AgendamentoService;
 import com.health.prontuario.service.PacienteService;
 import com.health.prontuario.service.RegistroService;
 import com.health.prontuario.service.SinalService;
+import com.health.prontuario.service.TriagemService;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -69,11 +72,13 @@ public class DadosIniciais implements CommandLineRunner {
     private final SinalService sinalService;
     private final RegistroService registroService;
     private final AgendamentoService agendamentoService;
+    private final TriagemService triagemService;
 
     public DadosIniciais(PacienteRepository repo, PacienteService pacienteService,
                          SinalService sinalService, RegistroService registroService,
-                         AgendamentoService agendamentoService) {
+                         AgendamentoService agendamentoService, TriagemService triagemService) {
         this.agendamentoService = agendamentoService;
+        this.triagemService = triagemService;
         this.repo = repo;
         this.pacienteService = pacienteService;
         this.sinalService = sinalService;
@@ -108,23 +113,43 @@ public class DadosIniciais implements CommandLineRunner {
             case 0 -> new PacienteRequest(nome, nascimento, "felipe",
                     "felipe.bezerra@email.com", "(79) 99812-4401", "O+",
                     "Dipirona, Poeira domiciliar", "Hipertensão arterial leve",
-                    "Clara Bezerra (79) 99901-1122", "Av. Beira Mar, 410 - Aracaju/SE");
+                    "Clara Bezerra (79) 99901-1122", "Av. Beira Mar, 410 - Atalaia, Aracaju/SE",
+                    null, "123.456.789-01", "700001234567890", "Masculino", "Cis", "Parda",
+                    "Maria Helena Bezerra", "José Bezerra Filho", "Brasileira", "Aracaju/SE",
+                    "49037-000", "Av. Beira Mar", "410", "Apto 302", "Atalaia", "Aracaju", "SE",
+                    "Losartana Potássica 50mg (manhã)", false, "Nenhuma");
             case 1 -> new PacienteRequest(nome, nascimento, null,
                     "mariana.santos@email.com", "(79) 99741-8830", "A+",
                     "Penicilina, Amoxicilina", "Asma brônquica leve",
-                    "Roberto Santos (79) 99855-3209", "Rua São Cristóvão, 128 - Aracaju/SE");
+                    "Roberto Santos (79) 99855-3209", "Rua São Cristóvão, 128 - Centro, Aracaju/SE",
+                    null, "234.567.890-12", "700002345678901", "Feminino", "Cis", "Branca",
+                    "Sílvia Oliveira Santos", "Marcos Antônio Santos", "Brasileira", "São Cristóvão/SE",
+                    "49010-380", "Rua São Cristóvão", "128", null, "Centro", "Aracaju", "SE",
+                    "Budesonida 200mcg inalatória", false, "Nenhuma");
             case 2 -> new PacienteRequest(nome, nascimento, null,
                     "carlos.almeida@email.com", "(79) 99605-2190", "B-",
                     null, "Diabetes Mellitus Tipo 2",
-                    "Sônia Almeida (79) 99710-4455", "Rua Lagarto, 845 - Aracaju/SE");
+                    "Sônia Almeida (79) 99710-4455", "Rua Lagarto, 845 - Salgado Filho, Aracaju/SE",
+                    null, "345.678.901-23", "700003456789012", "Masculino", "Cis", "Preta",
+                    "Antônia Almeida", "Geraldo Almeida", "Brasileira", "Lagarto/SE",
+                    "49020-290", "Rua Lagarto", "845", null, "Salgado Filho", "Aracaju", "SE",
+                    "Metformina 850mg (almoço e jantar)", false, "Nenhuma");
             case 3 -> new PacienteRequest(nome, nascimento, null,
                     "ana.ferreira@email.com", "(79) 99933-7741", "AB+",
                     "Contraste iodado, Frutos do mar", "Hipotireoidismo",
-                    "Paulo Ferreira (79) 99124-6632", "Av. Hermes Fontes, 920 - Aracaju/SE");
+                    "Paulo Ferreira (79) 99124-6632", "Av. Hermes Fontes, 920 - Luzia, Aracaju/SE",
+                    null, "456.789.012-34", "700004567890123", "Feminino", "Cis", "Parda",
+                    "Lúcia Maria Ferreira", "Jorge Ferreira", "Brasileira", "Estância/SE",
+                    "49050-000", "Av. Hermes Fontes", "920", "Sala 04", "Luzia", "Aracaju", "SE",
+                    "Levotiroxina 50mcg (jejum)", false, "Nenhuma");
             case 4 -> new PacienteRequest(nome, nascimento, null,
                     "joao.nogueira@email.com", "(79) 99188-0542", "O-",
                     null, null,
-                    "Lúcia Nogueira (79) 99870-9012", "Rua Propriá, 312 - Aracaju/SE");
+                    "Lúcia Nogueira (79) 99870-9012", "Rua Propriá, 312 - Centro, Aracaju/SE",
+                    null, "567.890.123-45", "700005678901234", "Masculino", "Cis", "Branca",
+                    "Rita Nogueira", "Fernando Nogueira", "Brasileira", "Propriá/SE",
+                    "49010-020", "Rua Propriá", "312", null, "Centro", "Aracaju", "SE",
+                    null, false, "Nenhuma");
             default -> new PacienteRequest(nome, nascimento, null);
         };
     }
@@ -198,17 +223,42 @@ public class DadosIniciais implements CommandLineRunner {
         sinalService.registrar(joaoId, new SinalRequest(68, 99, 36.5,
                 agora.minus(5, ChronoUnit.DAYS), 116, 74, 75.0, 178.0), "arthur");
 
-        // Agendamentos futuros (inclui compromisso nas próximas 24h para Felipe)
+        // Agendamentos futuros separados por médico e especialidade
         LocalDateTime baseManha = LocalDateTime.now().plusDays(1).withHour(9).withMinute(0).withSecond(0).withNano(0);
         agendamentoService.criar(new AgendamentoRequest(felipeId, TipoAgendamento.CONSULTA,
-                "Cardiologia — Avaliação pressórica", LocalDateTime.now().plusHours(18).withNano(0)), "bruna");
+                "Cardiologia — Avaliação pressórica", LocalDateTime.now().plusHours(18).withNano(0),
+                "arthur", "Cardiologia"), "bruna");
         agendamentoService.criar(new AgendamentoRequest(felipeId, TipoAgendamento.EXAME,
-                "Eletrocardiograma de Repouso", baseManha.plusDays(2).withHour(10)), "bruna");
+                "Eletrocardiograma de Repouso", baseManha.plusDays(2).withHour(10),
+                "arthur", "Cardiologia"), "bruna");
         agendamentoService.criar(new AgendamentoRequest(marianaId, TipoAgendamento.CONSULTA,
-                "Pneumologia", baseManha.plusDays(3).withHour(14)), "bruna");
+                "Pneumologia — Reavaliação respiratória", baseManha.plusDays(3).withHour(14),
+                "dra.helena", "Pneumologia"), "bruna");
         agendamentoService.criar(new AgendamentoRequest(carlosId, TipoAgendamento.CONSULTA,
-                "Endocrinologia", baseManha.plusDays(5).withHour(11)), "arthur");
+                "Endocrinologia — Controle glicêmico", baseManha.plusDays(5).withHour(11),
+                "dr.carlos", "Endocrinologia"), "bruna");
         agendamentoService.criar(new AgendamentoRequest(joaoId, TipoAgendamento.CONSULTA,
-                "Ortopedia", baseManha.plusDays(6).withHour(15)), "bruna");
+                "Avaliação Clínica Geral", baseManha.plusDays(6).withHour(15),
+                "arthur", "Cardiologia"), "bruna");
+
+        // Fila inicial de pré-triagem (Protocolo de Manchester)
+        triagemService.registrar(new TriagemRequest(
+                felipeId, PrioridadeManchester.AMARELO,
+                "Cefaleia frontal e elevação pressórica ocasional",
+                "Paciente relata uso regular de Losartana 50mg.",
+                "arthur", "Consultório 01 - Cardiologia",
+                "138/88", 36.6, 97, 5), "bruna");
+        triagemService.registrar(new TriagemRequest(
+                marianaId, PrioridadeManchester.LARANJA,
+                "Dispneia leve aos esforços e chiado torácico",
+                "Histórico de asma e alergia grave a Penicilina.",
+                "dra.helena", "Consultório 02 - Pneumologia",
+                "142/90", 36.9, 92, 6), "bruna");
+        triagemService.registrar(new TriagemRequest(
+                carlosId, PrioridadeManchester.VERDE,
+                "Retorno para conferência de exames laboratoriais (HbA1c)",
+                "Jejum concluído hoje cedo.",
+                "dr.carlos", "Consultório 03 - Endocrinologia",
+                "124/80", 36.4, 98, 1), "bruna");
     }
 }

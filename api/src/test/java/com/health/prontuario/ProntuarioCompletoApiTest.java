@@ -41,7 +41,7 @@ class ProntuarioCompletoApiTest {
                   "email": "clara@exemplo.com",
                   "telefone": "(79) 99999-0000",
                   "login": "clara.p",
-                  "senha": "segredo123"
+                  "senha": "Segredo@123"
                 }
                 """;
         String resp = mvc.perform(post("/auth/registrar-paciente")
@@ -54,7 +54,7 @@ class ProntuarioCompletoApiTest {
         long pacienteId = om.readTree(resp).get("pacienteId").asLong();
 
         // Verifica que o perfil não consegue se promover nem acessar rota de recepção/médico
-        mvc.perform(post("/pacientes").with(httpBasic("clara.p", "segredo123"))
+        mvc.perform(post("/pacientes").with(httpBasic("clara.p", "Segredo@123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Fake\",\"dataNascimento\":\"1990-01-01\"}"))
                 .andExpect(status().isForbidden())
@@ -70,7 +70,7 @@ class ProntuarioCompletoApiTest {
                   "endereco": "Rua das Flores, 100"
                 }
                 """;
-        mvc.perform(put("/me").with(httpBasic("clara.p", "segredo123"))
+        mvc.perform(put("/me").with(httpBasic("clara.p", "Segredo@123"))
                         .contentType(MediaType.APPLICATION_JSON).content(update))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nomeExibicao").value("Clara M. Paciente"))
@@ -86,7 +86,7 @@ class ProntuarioCompletoApiTest {
                   "nome": "Lucas Silva",
                   "dataNascimento": "1992-03-10",
                   "login": "lucas.silva",
-                  "senha": "senha123"
+                  "senha": "Lucas@123"
                 }
                 """;
         String regResp = mvc.perform(post("/auth/registrar-paciente")
@@ -124,17 +124,17 @@ class ProntuarioCompletoApiTest {
                 .andExpect(status().isCreated());
 
         // Lucas consulta seu próprio histórico (vê receita, não vê nota confidencial), seus sinais (vê IMC) e sua agenda
-        mvc.perform(get("/pacientes/" + lucasId + "/historico").with(httpBasic("lucas.silva", SENHA)))
+        mvc.perform(get("/pacientes/" + lucasId + "/historico").with(httpBasic("lucas.silva", "Lucas@123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].titulo").value("Paracetamol 750mg"))
                 .andExpect(content().string(not(containsString("Evitar AINEs"))));
 
-        mvc.perform(get("/pacientes/" + lucasId + "/sinais").with(httpBasic("lucas.silva", SENHA)))
+        mvc.perform(get("/pacientes/" + lucasId + "/sinais").with(httpBasic("lucas.silva", "Lucas@123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].pressaoSistolica").value(185))
                 .andExpect(jsonPath("$[0].imc").value(22.9));
 
-        mvc.perform(get("/agendamentos").with(httpBasic("lucas.silva", SENHA)))
+        mvc.perform(get("/agendamentos").with(httpBasic("lucas.silva", "Lucas@123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].pacienteId").value(lucasId))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));

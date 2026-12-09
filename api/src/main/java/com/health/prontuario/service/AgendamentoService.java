@@ -5,10 +5,21 @@ import com.health.prontuario.dto.AgendamentoResponse;
 import com.health.prontuario.exception.RecursoNaoEncontradoException;
 import com.health.prontuario.model.Agendamento;
 import com.health.prontuario.model.Paciente;
+import com.health.prontuario.model.PerfilUsuario;
 import com.health.prontuario.model.StatusAgendamento;
+import com.health.prontuario.model.TipoAgendamento;
+import com.health.prontuario.model.Usuario;
 import com.health.prontuario.repository.AgendamentoRepository;
+import com.health.prontuario.repository.UsuarioRepository;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,12 +27,21 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AgendamentoService {
 
+    private static final DateTimeFormatter DATA_FMT = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm");
+
     private final PacienteService pacienteService;
     private final AgendamentoRepository agenda;
+    private final UsuarioRepository usuarios;
+    private final NotificacaoService notificacoes;
 
-    public AgendamentoService(PacienteService pacienteService, AgendamentoRepository agenda) {
+    public AgendamentoService(PacienteService pacienteService,
+                              AgendamentoRepository agenda,
+                              UsuarioRepository usuarios,
+                              NotificacaoService notificacoes) {
         this.pacienteService = pacienteService;
         this.agenda = agenda;
+        this.usuarios = usuarios;
+        this.notificacoes = notificacoes;
     }
 
     @Transactional
@@ -33,19 +53,94 @@ public class AgendamentoService {
         if (agenda.existsByPacienteIdAndDataHoraAndStatus(p.getId(), req.dataHora(), StatusAgendamento.AGENDADO)) {
             throw new IllegalArgumentException("Este paciente já tem um agendamento neste mesmo horário.");
         }
-        return AgendamentoResponse.de(agenda.save(
-                new Agendamento(p, req.tipo(), req.descricao(), req.dataHora(), autor)));
+
+        String medicoLogin = (req.medicoLogin() != null && !req.medicoLogin().isBlank())
+                ? Usuario.normalizar(req.medicoLogin())
+                : null;
+        String medicoNome = null;
+        String especialidade = (req.especialidade() != null && !req.especialidade().isBlank())
+                ? req.especialidade().trim()
+                : null;
+
+        if (medicoLogin != null) {
+            Usuario medico = usuarios.findByLogin(medicoLogin)
+                    .filter(u -> u.isAtivo() && u.getPerfil() == PerfilUsuario.MEDICO)
+                    .orElseThrow(() -> new IllegalArgumentException("Médico informado não encontrado ou inativo."));
+            medicoNome = medico.getNomeExibicao();
+            if (especialidade == null) {
+                especialidade = medico.getEspecialidade();
+            }
+        }
+
+        Agendamento salvo = agenda.save(new Agendamento(
+                p, req.tipo(), req.descricao(), req.dataHora(), autor, medicoLogin, especialidade));
+
+        if (medicoLogin != null && !medicoLogin.equalsIgnoreCase(autor)) {
+            notificacoes.notificarUsuario(
+                    medicoLogin,
+                    "Novo agendamento na sua agenda",
+                    p.getNome() + " — " + salvo.getDescricao() + " em " + salvo.getDataHora().format(DATA_FMT),
+                    "AGENDA",
+                    "/medico");
+        }
+        if (p.getUsuario() != null && !p.getUsuario().equalsIgnoreCase(autor)) {
+            notificacoes.notificarUsuario(
+                    p.getUsuario(),
+                    "Consulta/Exame agendado",
+                    salvo.getDescricao() + " marcado para " + salvo.getDataHora().format(DATA_FMT),
+                    "AGENDA",
+                    "/paciente");
+        }
+        return AgendamentoResponse.de(salvo, medicoNome);
     }
 
-    /** Somente agendados e ainda por acontecer, do mais próximo ao mais distante. */
+    /** Mantido para compatibilidade com chamadas legadas: futuros com status AGENDADO. */
     @Transactional(readOnly = true)
     public List<AgendamentoResponse> listarFuturos(Long pacienteId) {
+        return listarFiltrado(pacienteId, null, null, null, null, null, null, false, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AgendamentoResponse> listarFiltrado(Long pacienteId,
+                                                    String medicoFiltro,
+                                                    String especialidade,
+                                                    LocalDate dataInicio,
+                                                    LocalDate dataFim,
+                                                    StatusAgendamento status,
+                                                    TipoAgendamento tipo,
+                                                    boolean restringirMedicoLogado,
+                                                    String loginMedicoLogado) {
+        boolean usarJanelaFuturaPadrao = (status == null && dataInicio == null && dataFim == null);
         LocalDateTime agora = LocalDateTime.now();
-        List<Agendamento> lista = pacienteId == null
-                ? agenda.findByStatusAndDataHoraGreaterThanEqualOrderByDataHoraAsc(StatusAgendamento.AGENDADO, agora)
-                : agenda.findByPacienteIdAndStatusAndDataHoraGreaterThanEqualOrderByDataHoraAsc(
-                        pacienteId, StatusAgendamento.AGENDADO, agora);
-        return lista.stream().map(AgendamentoResponse::de).toList();
+        String medFiltroNorm = (medicoFiltro == null || medicoFiltro.isBlank())
+                ? null : Usuario.normalizar(medicoFiltro);
+        String medLogadoNorm = (loginMedicoLogado == null || loginMedicoLogado.isBlank())
+                ? null : Usuario.normalizar(loginMedicoLogado);
+        String espFiltro = (especialidade == null || especialidade.isBlank())
+                ? null : especialidade.trim().toLowerCase(Locale.ROOT);
+
+        Map<String, String> nomesMedicos = usuarios.findAllByOrderByLoginAsc().stream()
+                .filter(u -> u.getPerfil() == PerfilUsuario.MEDICO)
+                .collect(Collectors.toMap(Usuario::getLogin, Usuario::getNomeExibicao, (a, b) -> a));
+
+        return agenda.findAll().stream()
+                .filter(a -> pacienteId == null || a.getPaciente().getId().equals(pacienteId))
+                .filter(a -> status != null ? a.getStatus() == status
+                        : (!usarJanelaFuturaPadrao || a.getStatus() == StatusAgendamento.AGENDADO))
+                .filter(a -> !usarJanelaFuturaPadrao || !a.getDataHora().isBefore(agora))
+                .filter(a -> dataInicio == null || !a.getDataHora().isBefore(dataInicio.atStartOfDay()))
+                .filter(a -> dataFim == null || !a.getDataHora().isAfter(dataFim.atTime(LocalTime.MAX)))
+                .filter(a -> tipo == null || a.getTipo() == tipo)
+                .filter(a -> medFiltroNorm == null || medFiltroNorm.equals(a.getMedicoLogin()))
+                .filter(a -> !restringirMedicoLogado || medLogadoNorm == null
+                        || a.getMedicoLogin() == null || medLogadoNorm.equals(a.getMedicoLogin()))
+                .filter(a -> espFiltro == null
+                        || (a.getEspecialidade() != null && a.getEspecialidade().toLowerCase(Locale.ROOT).contains(espFiltro))
+                        || a.getDescricao().toLowerCase(Locale.ROOT).contains(espFiltro))
+                .sorted(Comparator.comparing(Agendamento::getDataHora))
+                .map(a -> AgendamentoResponse.de(a,
+                        a.getMedicoLogin() == null ? null : nomesMedicos.get(a.getMedicoLogin())))
+                .toList();
     }
 
     @Transactional
@@ -61,7 +156,17 @@ public class AgendamentoService {
             throw new AccessDeniedException("Você só pode cancelar seus próprios agendamentos.");
         }
         a.cancelar();
-        return AgendamentoResponse.de(agenda.save(a));
+        Agendamento salvo = agenda.save(a);
+        if (!somenteProprio && a.getPaciente().getUsuario() != null) {
+            notificacoes.notificarUsuario(a.getPaciente().getUsuario(), "Agendamento cancelado",
+                    a.getDescricao() + " (" + a.getDataHora().format(DATA_FMT) + ") foi cancelado.",
+                    "AGENDA", "/paciente");
+        } else if (a.getMedicoLogin() != null) {
+            notificacoes.notificarUsuario(a.getMedicoLogin(), "Agendamento cancelado pelo paciente",
+                    a.getPaciente().getNome() + " cancelou " + a.getDescricao(),
+                    "AGENDA", "/medico");
+        }
+        return AgendamentoResponse.de(salvo);
     }
 
     @Transactional
@@ -69,6 +174,12 @@ public class AgendamentoService {
         Agendamento a = agenda.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento " + id + " não encontrado"));
         a.concluir();
-        return AgendamentoResponse.de(agenda.save(a));
+        Agendamento salvo = agenda.save(a);
+        if (a.getPaciente().getUsuario() != null) {
+            notificacoes.notificarUsuario(a.getPaciente().getUsuario(), "Atendimento concluído",
+                    "Seu agendamento \"" + a.getDescricao() + "\" foi marcado como concluído.",
+                    "AGENDA", "/paciente");
+        }
+        return AgendamentoResponse.de(salvo);
     }
 }

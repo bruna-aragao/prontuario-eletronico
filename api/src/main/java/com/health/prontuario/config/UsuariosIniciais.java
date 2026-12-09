@@ -34,8 +34,17 @@ public class UsuariosIniciais implements CommandLineRunner {
         if (repo.count() > 0) {
             return;
         }
-        service.criarContaInterna("bruna", senhaInicial, PerfilUsuario.RECEPCAO);
-        service.criarContaInterna("arthur", senhaInicial, PerfilUsuario.MEDICO);
-        service.criarContaInterna("felipe", senhaInicial, PerfilUsuario.PACIENTE);
+        service.criarContaInterna("admin", senhaInicial, PerfilUsuario.ADMIN,
+                "Administrador do Sistema", "TI-001", "Gestão e TI");
+        service.criarContaInterna("bruna", senhaInicial, PerfilUsuario.RECEPCAO,
+                "Bruna Aragão", "REC-01", "Recepção");
+        service.criarContaInterna("arthur", senhaInicial, PerfilUsuario.MEDICO,
+                "Dr. Arthur Silva", "CRM-SE 4102", "Cardiologia");
+        service.criarContaInterna("dra.helena", senhaInicial, PerfilUsuario.MEDICO,
+                "Dra. Helena Costa", "CRM-SE 5289", "Pneumologia");
+        service.criarContaInterna("dr.carlos", senhaInicial, PerfilUsuario.MEDICO,
+                "Dr. Carlos Mendes", "CRM-SE 3814", "Endocrinologia");
+        service.criarContaInterna("felipe", senhaInicial, PerfilUsuario.PACIENTE,
+                "Felipe Bezerra", null, null);
     }
 }

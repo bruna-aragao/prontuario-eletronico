@@ -9,6 +9,8 @@ public record MeResponse(
         String email,
         String telefone,
         String registroProfissional,
+        String especialidade,
+        boolean precisaTrocarSenha,
         String tipoSanguineo,
         String alergias,
         String comorbidades,
@@ -16,6 +18,6 @@ public record MeResponse(
         String endereco) {
 
     public MeResponse(String login, String perfil, Long pacienteId) {
-        this(login, perfil, pacienteId, login, null, null, null, null, null, null, null, null);
+        this(login, perfil, pacienteId, login, null, null, null, null, false, null, null, null, null, null);
     }
 }

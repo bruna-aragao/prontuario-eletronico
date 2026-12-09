@@ -6,6 +6,7 @@ import com.health.prontuario.dto.SinalRequest;
 import com.health.prontuario.dto.SinalResponse;
 import com.health.prontuario.model.Alerta;
 import com.health.prontuario.model.Paciente;
+import com.health.prontuario.model.PerfilUsuario;
 import com.health.prontuario.model.SinalVital;
 import com.health.prontuario.regra.RegraAlerta;
 import com.health.prontuario.repository.AlertaRepository;
@@ -24,13 +25,16 @@ public class SinalService {
     private final SinalVitalRepository sinais;
     private final AlertaRepository alertas;
     private final List<RegraAlerta> regras;
+    private final NotificacaoService notificacoes;
 
     public SinalService(PacienteService pacienteService, SinalVitalRepository sinais,
-                        AlertaRepository alertas, List<RegraAlerta> regras) {
+                        AlertaRepository alertas, List<RegraAlerta> regras,
+                        NotificacaoService notificacoes) {
         this.pacienteService = pacienteService;
         this.sinais = sinais;
         this.alertas = alertas;
         this.regras = regras;
+        this.notificacoes = notificacoes;
     }
 
     /** Registra a leitura e aplica todas as regras na hora (alerta síncrono). */
@@ -59,6 +63,12 @@ public class SinalService {
                 Alerta a = alertas.save(new Alerta(p, s, regra.nome(), res.severidade(), res.justificativa()));
                 gerados.add(AlertaResponse.de(a));
             });
+        }
+        if (!gerados.isEmpty() && !"simulador".equalsIgnoreCase(autor)) {
+            notificacoes.notificarPerfil(PerfilUsuario.MEDICO,
+                    "Alerta clínico (" + gerados.get(0).severidade() + ")",
+                    p.getNome() + ": " + gerados.get(0).justificativa(),
+                    "ALERTA", "/medico");
         }
         return new SinalResponse(s.getId(), p.getId(), s.getMedidoEm(), gerados);
     }

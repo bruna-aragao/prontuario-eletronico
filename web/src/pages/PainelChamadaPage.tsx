@@ -1,0 +1,214 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { api } from '../services/api';
+import type { PainelChamadaResponse, PainelItem } from '../types';
+import { ManchesterBadge } from '../components/atoms/Badge';
+import { Button } from '../components/atoms/Button';
+import { formatarDataHora, MANCHESTER_META } from '../utils/formatters';
+
+function tocarCampainha(): void {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const agora = ctx.currentTime;
+    [587.33, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, agora + idx * 0.18);
+      gain.gain.setValueAtTime(0.18, agora + idx * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, agora + idx * 0.18 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(agora + idx * 0.18);
+      osc.stop(agora + idx * 0.18 + 0.35);
+    });
+  } catch {
+    // navegador pode bloquear áudio até a primeira interação do usuário
+  }
+}
+
+function anunciarVoz(item: PainelItem): void {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const sala = item.salaConsultorio || 'consultório indicado';
+    const medico = item.medicoNome ? `, com ${item.medicoNome}` : '';
+    const msg = new SpeechSynthesisUtterance(
+      `Atenção. Paciente ${item.nomeExibicao}. Comparecer a ${sala}${medico}.`,
+    );
+    msg.lang = 'pt-BR';
+    msg.rate = 0.96;
+    const vozPt = window.speechSynthesis
+      .getVoices()
+      .find((v) => v.lang.toLowerCase().startsWith('pt'));
+    if (vozPt) msg.voice = vozPt;
+    window.speechSynthesis.speak(msg);
+  } catch {
+    // silencia caso SpeechSynthesis não esteja disponível
+  }
+}
+
+export const PainelChamadaPage: React.FC = () => {
+  const [painel, setPainel] = useState<PainelChamadaResponse>({
+    ultimaChamada: null,
+    chamadasRecentes: [],
+    filaEspera: [],
+  });
+  const [vozAtiva, setVozAtiva] = useState(true);
+  const ultimoAnuncioRef = useRef<string>('');
+
+  const carregar = useCallback(async () => {
+    try {
+      const data = await api.painelChamada();
+      setPainel(data);
+      const u = data.ultimaChamada;
+      if (u) {
+        const chave = `${u.id}-${u.quantidadeChamadas}-${u.chamadoEm}`;
+        if (ultimoAnuncioRef.current && ultimoAnuncioRef.current !== chave && vozAtiva) {
+          tocarCampainha();
+          anunciarVoz(u);
+        }
+        ultimoAnuncioRef.current = chave;
+      }
+    } catch {
+      // mantém tela operando durante reconexão
+    }
+  }, [vozAtiva]);
+
+  useEffect(() => {
+    void carregar();
+    const timer = window.setInterval(() => void carregar(), 4000);
+    return () => window.clearInterval(timer);
+  }, [carregar]);
+
+  const repetirUltima = () => {
+    if (!painel.ultimaChamada) return;
+    tocarCampainha();
+    anunciarVoz(painel.ultimaChamada);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F4F7F6] p-4 sm:p-8 text-slate-800">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#0D5C63] px-6 py-4 text-white shadow-lg">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              className="rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
+              title="Voltar ao sistema"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold sm:text-2xl">Painel de Chamada de Pacientes</h1>
+              <p className="text-xs text-teal-100">Atualização automática a cada 4 segundos · Protocolo de Manchester</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="lime" size="sm" onClick={repetirUltima} disabled={!painel.ultimaChamada}>
+              <Volume2 className="h-4 w-4" />
+              Testar / Repetir Voz
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setVozAtiva((v) => !v)}
+            >
+              {vozAtiva ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              {vozAtiva ? 'Anúncio por Voz: ON' : 'Voz Silenciada'}
+            </Button>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Destaque principal */}
+          <div className="lg:col-span-7 flex flex-col justify-between rounded-3xl border-2 border-[#0D5C63]/30 bg-white p-8 shadow-xl">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#0D5C63]">
+              Chamada Atual
+            </span>
+
+            {painel.ultimaChamada ? (
+              <div className="my-8 space-y-4">
+                <ManchesterBadge prioridade={painel.ultimaChamada.prioridade} />
+                <h2 className="text-4xl font-extrabold tracking-tight text-[#08474D] sm:text-5xl">
+                  {painel.ultimaChamada.nomeExibicao}
+                </h2>
+                <div className="rounded-2xl bg-[#D4EE8B]/40 p-5 border border-[#0D5C63]/20">
+                  <p className="text-xs font-semibold uppercase text-[#08474D]">Local de Atendimento</p>
+                  <p className="mt-1 text-2xl font-bold text-[#08474D]">
+                    {painel.ultimaChamada.salaConsultorio || 'Consultório Principal'}
+                  </p>
+                  {painel.ultimaChamada.medicoNome && (
+                    <p className="mt-1 text-sm font-medium text-slate-700">
+                      Profissional: {painel.ultimaChamada.medicoNome}
+                    </p>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400">
+                  Chamado em {formatarDataHora(painel.ultimaChamada.chamadoEm)} · {painel.ultimaChamada.quantidadeChamadas}ª chamada
+                </p>
+              </div>
+            ) : (
+              <div className="my-16 text-center text-slate-400">
+                <p className="text-lg font-medium">Aguardando próxima chamada da recepção ou consultório.</p>
+              </div>
+            )}
+
+            <div>
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                Últimas Chamadas
+              </h3>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {painel.chamadasRecentes.slice(1, 5).map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border border-slate-200 bg-slate-50 p-3 ${
+                      MANCHESTER_META[item.prioridade].borderClass
+                    }`}
+                  >
+                    <p className="font-bold text-slate-800">{item.nomeExibicao}</p>
+                    <p className="text-xs text-slate-600">{item.salaConsultorio || 'Consultório'}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Fila em espera */}
+          <div className="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-md">
+            <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-[#08474D]">
+              Próximos Pacientes na Fila ({painel.filaEspera.length})
+            </h3>
+            {painel.filaEspera.length === 0 ? (
+              <p className="py-12 text-center text-sm text-slate-400">Nenhum paciente aguardando na fila.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {painel.filaEspera.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between rounded-xl border border-slate-200 p-3.5 ${
+                      MANCHESTER_META[item.prioridade].borderClass
+                    }`}
+                  >
+                    <div>
+                      <p className="font-bold text-slate-800">{item.nomeExibicao}</p>
+                      <p className="text-xs text-slate-500">
+                        {item.medicoNome ? `${item.medicoNome} · ` : ''}
+                        {item.salaConsultorio || 'Triagem'}
+                      </p>
+                    </div>
+                    <ManchesterBadge prioridade={item.prioridade} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

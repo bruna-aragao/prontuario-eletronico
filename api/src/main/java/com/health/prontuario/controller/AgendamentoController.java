@@ -2,16 +2,19 @@ package com.health.prontuario.controller;
 
 import com.health.prontuario.dto.AgendamentoRequest;
 import com.health.prontuario.dto.AgendamentoResponse;
+import com.health.prontuario.model.StatusAgendamento;
+import com.health.prontuario.model.TipoAgendamento;
 import com.health.prontuario.service.AgendamentoService;
 import com.health.prontuario.service.PacienteService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-/** Agenda de consultas e exames. Recepção/Médico gerenciam tudo; Paciente consulta, agenda e cancela apenas os próprios. */
+/** Agenda de consultas e exames com separação por médico, filtros avançados e visão própria para paciente. */
 @RestController
 @RequestMapping("/agendamentos")
 public class AgendamentoController {
@@ -37,15 +40,28 @@ public class AgendamentoController {
     }
 
     @GetMapping
-    public List<AgendamentoResponse> listar(@RequestParam(required = false) Long pacienteId, Authentication auth) {
+    public List<AgendamentoResponse> listar(
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String medicoLogin,
+            @RequestParam(required = false) String especialidade,
+            @RequestParam(required = false) LocalDate dataInicio,
+            @RequestParam(required = false) LocalDate dataFim,
+            @RequestParam(required = false) StatusAgendamento status,
+            @RequestParam(required = false) TipoAgendamento tipo,
+            Authentication auth) {
         if (isPaciente(auth)) {
             Long proprioId = pacientes.idPorUsuario(auth.getName());
             if (proprioId == null) {
                 return List.of();
             }
-            return service.listarFuturos(proprioId);
+            return service.listarFiltrado(proprioId, medicoLogin, especialidade, dataInicio,
+                    dataFim, status, tipo, false, null);
         }
-        return service.listarFuturos(pacienteId);
+        boolean somenteMedico = hasRole(auth, "ROLE_MEDICO")
+                && !hasRole(auth, "ROLE_ADMIN")
+                && !hasRole(auth, "ROLE_RECEPCAO");
+        return service.listarFiltrado(pacienteId, medicoLogin, especialidade, dataInicio,
+                dataFim, status, tipo, somenteMedico, auth != null ? auth.getName() : null);
     }
 
     @PatchMapping("/{id}/cancelar")
@@ -59,7 +75,11 @@ public class AgendamentoController {
     }
 
     private static boolean isPaciente(Authentication auth) {
+        return hasRole(auth, "ROLE_PACIENTE");
+    }
+
+    private static boolean hasRole(Authentication auth, String role) {
         return auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_PACIENTE"));
+                .anyMatch(a -> a.getAuthority().equals(role));
     }
 }

@@ -1,84 +1,98 @@
-# Guia Completo de Execução e Solução de Problemas — Prontuário Eletrônico
+# Guia Completo de Execução e Funcionalidades — VidaPlus Prontuário Eletrônico (Web + API + Desktop)
 
-Este guia explica passo a passo como rodar o sistema em modo rápido (`dev`) ou persistente com **Docker + PostgreSQL**, quais portas utiliza e como resolver situações comuns.
+Este guia descreve como executar a versão **Web (React + TypeScript)**, a **API (Spring Boot)** e o cliente **Desktop (Swing)**, tanto em modo rápido de desenvolvimento (`dev`) quanto em stack completa com **Docker Compose + PostgreSQL 16**.
 
 ---
 
 ## 1. Pré-requisitos
 
-* **Java JDK 17 ou superior** instalado (`java -version`).
-* **Docker Desktop** *(opcional: necessário apenas quando quiser persistência em PostgreSQL 16; no perfil `dev` o sistema roda direto em memória sem Docker)*.
-* **Maven Wrapper:** já vem pronto na pasta do projeto (`./mvnw` no Mac/Linux e `mvnw.cmd` no Windows).
+* **Java JDK 17 ou superior** (`java -version`).
+* **Node.js 20+ e npm** (`node -v`) — necessário apenas para rodar ou compilar a versão Web fora do Docker.
+* **Docker Desktop** *(opcional para desenvolvimento local em memória; obrigatório para stack containerizada `db + api + web` com PostgreSQL 16)*.
+* **Maven Wrapper** incluído no repositório (`./mvnw` no macOS/Linux e `mvnw.cmd` no Windows).
 
 ---
 
-## 2. Modo Rápido (Para Apresentação e Testes Locais)
+## 2. Modo Rápido Local (API em Memória + Frontend Web + Desktop Opcional)
 
-1. **Terminal 1 — Iniciar a API (Servidor):**
+1. **Terminal 1 — Subir a API Spring Boot (perfil `dev`):**
    ```bash
    cd /Users/artur/Downloads/prontuario-eletronico
    ./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=dev
    ```
-   Aguarde aparecer `Started ProntuarioApplication` na porta `8080`.
+   Aguarde a mensagem `Started ProntuarioApplication` na porta `8080`.
 
-2. **Terminal 2 — Iniciar o Cliente Desktop:**
+2. **Terminal 2 — Subir o Frontend Web (React + Vite):**
+   ```bash
+   cd /Users/artur/Downloads/prontuario-eletronico/web
+   npm install
+   npm run dev
+   ```
+   Acesse no navegador: **`http://localhost:5173`**
+
+3. *(Opcional)* **Terminal 3 — Cliente Desktop:**
    ```bash
    cd /Users/artur/Downloads/prontuario-eletronico
    ./mvnw -pl desktop compile exec:java
    ```
 
-> ⚠️ **Importante após atualizações:** Sempre que o código da API for atualizado, **feche o terminal antigo da API (`Ctrl + C`) e inicie novamente**. Se uma instância antiga continuar rodando na porta `8080`, novas rotas (como `PUT /me`) retornarão erro `405`.
-
 ---
 
-## 3. Modo Persistente (Docker + PostgreSQL 16)
+## 3. Modo Full-Stack com Docker Compose (PostgreSQL 16 + API + Nginx Web)
 
-1. **Subir o banco de dados PostgreSQL:**
+1. **Criar o arquivo `.env` a partir do modelo:**
    ```bash
    cd /Users/artur/Downloads/prontuario-eletronico
-   cp .env.example .env    # edite DB_PASSWORD e CRYPTO_KEY no .env
-   docker compose up -d
+   cp .env.example .env
    ```
-   Verifique se o container ficou saudável (`healthy`) com `docker compose ps`.
-   > 💡 **Se a porta `5432` já estiver ocupada** por outro container no seu computador, defina `DB_PORT=5434` no `.env` (ou rode `DB_PORT=5434 docker compose up -d` e passe `DB_PORT=5434` ao iniciar a API).
 
-2. **Gerar a Chave AES-256 (`CRYPTO_KEY`) uma única vez:**
+2. **Gerar chaves seguras (AES-256 e JWT) e preencher no `.env`:**
    ```bash
-   openssl rand -base64 32
+   openssl rand -base64 32   # copie para CRYPTO_KEY
+   openssl rand -base64 32   # copie para JWT_SECRET
    ```
+   Defina também `DB_PASSWORD` no arquivo `.env`. Nunca versione o `.env`.
 
-3. **Ligar a API conectada ao PostgreSQL:**
-   - **Mac / Linux / Git Bash:**
-     ```bash
-     export CRYPTO_KEY="SUA_CHAVE_GERADA"
-     ./mvnw -pl api spring-boot:run
-     ```
-   - **Windows PowerShell:**
-     ```powershell
-     $env:CRYPTO_KEY="SUA_CHAVE_GERADA"
-     .\mvnw.cmd -pl api spring-boot:run
-     ```
-
-4. **Ligar o Desktop em outro terminal:**
+3. **Subir toda a stack:**
    ```bash
-   ./mvnw -pl desktop compile exec:java
+   docker compose up --build -d
+   docker compose ps
    ```
+   Acesse a aplicação Web em **`http://localhost:3000`** (o Nginx faz proxy reverso automático de `/api/*` para o container da API).
 
 ---
 
-## 4. Contas de Acesso e Autocadastro
+## 4. Contas Iniciais (Perfil `dev` / Primeira Execução)
 
-- **Senha padrão das contas iniciais:** `senha123`
-- **`bruna` (Recepção):** cadastra pacientes, importa CSV de pacientes, cria acesso e gerencia agenda.
-- **`arthur` (Médico):** prontuário completo com notas decifradas, alergias/comorbidades, exames com PDF/PNG/JPG, receitas, sinais vitais + PA + peso/altura/IMC, importação de leituras CSV e painel de alertas.
-- **`felipe` (Paciente):** vê seu histórico completo (exames, atendimentos e receitas sem notas médicas), sinais vitais, agenda e edita seu perfil.
-- **Autocadastro:** na tela inicial do Desktop, selecione **Sou Paciente** e clique em **"Primeiro acesso? Criar conta de paciente"**. Contas de colaboradores são criadas apenas pela TI.
+A senha inicial padrão das contas abaixo é **`senha123`** (configurável por `SENHA_INICIAL` no `.env`):
+
+| Perfil | Login | Descrição |
+| :--- | :--- | :--- |
+| **Administrador** | `admin` | Acesso total a usuários, reset de senhas, auditoria LGPD, recepção, médico e painel TV |
+| **Recepção** | `bruna` | Cadastros SUS completos, importação CSV, acesso do paciente, pré-triagem e agenda |
+| **Médico (Cardiologia)** | `arthur` | Prontuário, prescrição com alerta de alergias, exames cifrados, gráficos e sua fila |
+| **Médico (Pneumologia)** | `dra.helena` | Consultório e fila isolada para Pneumologia |
+| **Médico (Endocrinologia)** | `dr.carlos` | Consultório e fila isolada para Endocrinologia |
+| **Paciente** | `felipe` | Portal do Paciente (histórico sem notas médicas, exames, sinais vitais, agendamento) |
+
+### Segurança e Fluxos Implementados
+* **Política de senha forte:** ao criar acessos novos, autocadastrar paciente ou alterar senha, o sistema exige mínimo de 8 caracteres com maiúscula, minúscula, número, símbolo e sem repetir o login.
+* **Troca obrigatória no 1º acesso:** contas criadas pela Recepção ou Administrador são redirecionadas automaticamente para definição de nova senha pessoal antes de acessar o restante do sistema.
+* **Esqueci minha senha:** disponível na tela de login e dentro do modal **Perfil & Senha** (gera código temporário de 15 minutos validado por e-mail/CPF cadastrado; em demonstração, o código também aparece nas notificações do `admin`).
+* **Painel TV com Voz (`/painel-chamada`):** atualização automática a cada 4 segundos com campainha sonora (Web Audio API) e leitura por voz em português (Web Speech API).
+* **Documentos Imprimíveis / PDF:** receituários, atestados médicos, relatórios clínicos e relatórios gerenciais via `Imprimir / Salvar PDF`.
 
 ---
 
-## 5. Executar Todos os Testes Automatizados
+## 5. Executar Verificações e Testes Automatizados
 
-```bash
-cd /Users/artur/Downloads/prontuario-eletronico
-./mvnw test
-```
+* **Backend API (53 testes) + Desktop (64 testes):**
+  ```bash
+  cd /Users/artur/Downloads/prontuario-eletronico
+  ./mvnw test
+  ```
+* **Build de Produção TypeScript + Vite (Frontend Web):**
+  ```bash
+  cd /Users/artur/Downloads/prontuario-eletronico/web
+  npm run build
+  ```

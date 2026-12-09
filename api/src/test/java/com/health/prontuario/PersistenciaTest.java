@@ -80,7 +80,7 @@ class PersistenciaTest {
     private static Gravado gravarTudo(ConfigurableApplicationContext app) {
         PacienteResponse p = app.getBean(PacienteService.class).criar(
                 new PacienteRequest("Maria Persistente", LocalDate.of(1985, 3, 2), "maria.p"));
-        app.getBean(UsuarioService.class).criarAcessoPaciente(new UsuarioRequest("maria.p", "senha456", p.id()));
+        app.getBean(UsuarioService.class).criarAcessoPaciente(new UsuarioRequest("maria.p", "Senha@456", p.id()));
 
         RegistroResponse exame = app.getBean(RegistroService.class).criar(p.id(),
                 new RegistroRequest(TipoRegistro.EXAME, "Glicemia", "90", "mg/dL", "Nota secreta persistida"),
@@ -94,7 +94,7 @@ class PersistenciaTest {
         AgendamentoResponse ag = app.getBean(AgendamentoService.class).criar(
                 new AgendamentoRequest(p.id(), TipoAgendamento.CONSULTA, "Clínica geral", daqui3Dias), "bruna");
 
-        app.getBean(UsuarioService.class).alterarSenha("bruna", SENHA_INICIAL, "novaSenha789");
+        app.getBean(UsuarioService.class).alterarSenha("bruna", SENHA_INICIAL, "NovaSenha@789");
         return new Gravado(p.id(), exame.id(), ag.id());
     }
 
@@ -136,7 +136,7 @@ class PersistenciaTest {
             // senha trocada continua valendo; a carga inicial não voltou para senha123
             PasswordEncoder encoder = app.getBean(PasswordEncoder.class);
             String hash = app.getBean(UsuarioRepository.class).findByLogin("bruna").orElseThrow().getSenhaHash();
-            assertTrue(encoder.matches("novaSenha789", hash));
+            assertTrue(encoder.matches("NovaSenha@789", hash));
             assertFalse(encoder.matches(SENHA_INICIAL, hash));
         }
     }
@@ -144,15 +144,16 @@ class PersistenciaTest {
     @Test
     void limiteReiniciarVariasVezesNaoDuplicaCargaInicialNemDados(@TempDir Path pasta) {
         try (ConfigurableApplicationContext app = subir(pasta, CHAVE)) {
-            assertEquals(3, app.getBean(UsuarioRepository.class).count(), "carga inicial: bruna, arthur e felipe");
+            assertEquals(6, app.getBean(UsuarioRepository.class).count(),
+                    "carga inicial: admin, bruna, arthur, dra.helena, dr.carlos e felipe");
             assertEquals(0, app.getBean(PacienteRepository.class).count(), "sem perfil dev não há pacientes fictícios");
             gravarTudo(app);
-            assertEquals(4, app.getBean(UsuarioRepository.class).count());
+            assertEquals(7, app.getBean(UsuarioRepository.class).count());
             assertEquals(1, app.getBean(PacienteRepository.class).count());
         }
         for (int vez = 1; vez <= 2; vez++) {
             try (ConfigurableApplicationContext app = subir(pasta, CHAVE)) {
-                assertEquals(4, app.getBean(UsuarioRepository.class).count(), "reinício " + vez + " duplicou contas");
+                assertEquals(7, app.getBean(UsuarioRepository.class).count(), "reinício " + vez + " duplicou contas");
                 assertEquals(1, app.getBean(PacienteRepository.class).count(), "reinício " + vez + " duplicou pacientes");
             }
         }

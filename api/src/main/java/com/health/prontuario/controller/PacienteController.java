@@ -21,27 +21,36 @@ public class PacienteController {
     }
 
     @GetMapping
-    public List<PacienteResponse> listar() {
-        return service.listar();
+    public List<PacienteResponse> listar(@RequestParam(required = false) String busca) {
+        return service.listar(busca);
     }
 
     @GetMapping("/{id}")
     public PacienteResponse buscar(@PathVariable Long id, Authentication auth) {
         boolean equipe = auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_MEDICO")
-                        || a.getAuthority().equals("ROLE_RECEPCAO"));
+                        || a.getAuthority().equals("ROLE_RECEPCAO")
+                        || a.getAuthority().equals("ROLE_ADMIN"));
         return service.buscarVisao(id, equipe, auth.getName());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PacienteResponse criar(@Valid @RequestBody PacienteRequest req) {
-        return service.criar(req);
+    public PacienteResponse criar(@Valid @RequestBody PacienteRequest req, Authentication auth) {
+        String autor = auth != null ? auth.getName() : "sistema";
+        return service.criar(req, autor);
+    }
+
+    @PutMapping("/{id}")
+    public PacienteResponse atualizar(@PathVariable Long id,
+                                      @Valid @RequestBody PacienteRequest req,
+                                      Authentication auth) {
+        return service.atualizarCompleto(id, req, auth != null ? auth.getName() : "sistema");
     }
 
     @PutMapping("/{id}/dados-clinicos")
     public PacienteResponse atualizarDadosClinicos(@PathVariable Long id,
-                                                       @Valid @RequestBody DadosClinicosRequest req) {
+                                                   @Valid @RequestBody DadosClinicosRequest req) {
         return service.atualizarDadosClinicos(id, req);
     }
 }

@@ -19,13 +19,18 @@ public class RegistroService {
     private final RegistroClinicoRepository registros;
     private final AnexoExameRepository anexos;
     private final CryptoService cripto;
+    private final NotificacaoService notificacoes;
+    private final AuditoriaService auditoria;
 
     public RegistroService(PacienteService pacienteService, RegistroClinicoRepository registros,
-                           AnexoExameRepository anexos, CryptoService cripto) {
+                           AnexoExameRepository anexos, CryptoService cripto,
+                           NotificacaoService notificacoes, AuditoriaService auditoria) {
         this.anexos = anexos;
         this.pacienteService = pacienteService;
         this.registros = registros;
         this.cripto = cripto;
+        this.notificacoes = notificacoes;
+        this.auditoria = auditoria;
     }
 
     /** Arquivo baixado: nome, tipo e conteúdo já decifrado. */
@@ -66,6 +71,18 @@ public class RegistroService {
             exame.registrarAnexo(anexo.nome(), anexo.tipo(), anexo.conteudo().length);
             anexos.save(new AnexoExame(exame, cripto.cifrarBytes(anexo.conteudo())));
         }
+        auditoria.registrar(responsavel, "NOVO_REGISTRO_" + req.tipo().name(),
+                req.titulo() + " — Paciente #" + p.getId());
+        if (p.getUsuario() != null) {
+            String tituloNotif = switch (req.tipo()) {
+                case RECEITA -> "Nova receita emitida";
+                case EXAME -> "Novo resultado de exame disponível";
+                case ATENDIMENTO -> "Novo atendimento registrado";
+            };
+            notificacoes.notificarUsuario(p.getUsuario(), tituloNotif,
+                    req.titulo() + " — confira em seu histórico no Portal do Paciente.",
+                    "CLINICO", "/paciente");
+        }
         return RegistroResponse.de(salvo, req.nota());
     }
 
@@ -79,6 +96,7 @@ public class RegistroService {
         if (!medico && !login.equals(p.getUsuario())) {
             throw new AccessDeniedException("Acesso restrito ao próprio histórico");
         }
+        auditoria.registrar(login, "LEITURA_HISTORICO", "Leitura do prontuário #" + pacienteId);
         return registros.findByPacienteIdOrderByCriadoEmDesc(pacienteId).stream()
                 .filter(r -> medico || r.isVisivelAoPaciente())
                 .map(r -> RegistroResponse.de(r,
@@ -101,6 +119,8 @@ public class RegistroService {
         }
         AnexoExame a = anexos.findByExameId(registroId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Arquivo do exame não encontrado"));
+        auditoria.registrar(login, "DOWNLOAD_EXAME",
+                "Download de anexo do exame #" + registroId + " (Paciente #" + pacienteId + ")");
         return new ArquivoAnexo(exame.getAnexoNome(), exame.getAnexoTipo(), cripto.decifrarBytes(a.getConteudoCifrado()));
     }
 }

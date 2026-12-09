@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -33,6 +35,11 @@ public class GlobalExceptionHandler {
         String msg = (e instanceof IllegalArgumentException) ? e.getMessage()
                 : "Alguma informação foi enviada em formato inválido. Confira os dados e tente novamente.";
         return resposta(HttpStatus.BAD_REQUEST, msg, List.of());
+    }
+
+    @ExceptionHandler({BadCredentialsException.class, DisabledException.class})
+    public ResponseEntity<ErroResponse> falhaLogin(Exception e) {
+        return resposta(HttpStatus.UNAUTHORIZED, e.getMessage(), List.of());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

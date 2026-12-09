@@ -1,0 +1,746 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileText,
+  Megaphone,
+  Printer,
+  ShieldAlert,
+  Upload,
+} from 'lucide-react';
+import { api, ApiError } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+import type {
+  AgendamentoResponse,
+  AlertaResponse,
+  PacienteResponse,
+  RegistroResponse,
+  SinalHistoricoResponse,
+  TipoRegistro,
+  TriagemResponse,
+} from '../types';
+import { AppShell } from '../components/templates/AppShell';
+import { Button } from '../components/atoms/Button';
+import { Badge, ManchesterBadge } from '../components/atoms/Badge';
+import { SparklineChart } from '../components/molecules/SparklineChart';
+import {
+  PrintableDocumentModal,
+  type TipoDocumentoImpresso,
+} from '../components/organisms/PrintableDocumentModal';
+import { detectarConflitoAlergia } from '../utils/alergias';
+import { calcularIdade, formatarData, formatarDataHora } from '../utils/formatters';
+
+export const MedicoPage: React.FC = () => {
+  const { user } = useAuth();
+  const [modoLista, setModoLista] = useState<'MINHA_FILA' | 'TODOS'>('MINHA_FILA');
+  const [pacientes, setPacientes] = useState<PacienteResponse[]>([]);
+  const [triagens, setTriagens] = useState<TriagemResponse[]>([]);
+  const [agendamentos, setAgendamentos] = useState<AgendamentoResponse[]>([]);
+  const [pacienteSel, setPacienteSel] = useState<PacienteResponse | null>(null);
+
+  const [abaClinica, setAbaClinica] = useState<'PRONTUARIO' | 'SINAIS' | 'ALERTAS'>('PRONTUARIO');
+  const [historico, setHistorico] = useState<RegistroResponse[]>([]);
+  const [sinais, setSinais] = useState<SinalHistoricoResponse[]>([]);
+  const [alertas, setAlertas] = useState<AlertaResponse[]>([]);
+
+  const [erro, setErro] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
+
+  // Dados clínicos rápidos
+  const [tipoSang, setTipoSang] = useState('');
+  const [alergias, setAlergias] = useState('');
+  const [comorbidades, setComorbidades] = useState('');
+
+  // Novo registro clínico
+  const [regTipo, setRegTipo] = useState<TipoRegistro>('ATENDIMENTO');
+  const [regTitulo, setRegTitulo] = useState('');
+  const [regDetalhe, setRegDetalhe] = useState('');
+  const [regUnidade, setRegUnidade] = useState('');
+  const [regNota, setRegNota] = useState('');
+  const [regAnexo, setRegAnexo] = useState<File | null>(null);
+  const [salvandoReg, setSalvandoReg] = useState(false);
+
+  // Sinais vitais
+  const [fc, setFc] = useState('');
+  const [spo2, setSpo2] = useState('');
+  const [temp, setTemp] = useState('');
+  const [paSis, setPaSis] = useState('');
+  const [paDia, setPaDia] = useState('');
+  const [peso, setPeso] = useState('');
+  const [altura, setAltura] = useState('');
+
+  // Modal impressão
+  const [printOpen, setPrintOpen] = useState(false);
+  const [printTipo, setPrintTipo] = useState<TipoDocumentoImpresso>('RECEITA');
+
+  const carregarFilaEAgenda = useCallback(async () => {
+    const [pacs, tris, ags] = await Promise.all([
+      api.listarPacientes(),
+      api.listarTriagens(),
+      api.listarAgendamentos(),
+    ]);
+    setPacientes(pacs);
+    setTriagens(tris);
+    setAgendamentos(ags);
+    if (!pacienteSel && pacs.length > 0) {
+      const primeiroDaFila = tris.find((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO');
+      const alvo = primeiroDaFila
+        ? pacs.find((p) => p.id === primeiroDaFila.pacienteId) ?? pacs[0]
+        : pacs[0];
+      setPacienteSel(alvo);
+    }
+  }, [pacienteSel]);
+
+  const carregarDadosPaciente = useCallback(async (pac: PacienteResponse) => {
+    setTipoSang(pac.tipoSanguineo ?? '');
+    setAlergias(pac.alergias ?? '');
+    setComorbidades(pac.comorbidades ?? '');
+    const [hist, sin, al] = await Promise.all([
+      api.historicoPaciente(pac.id),
+      api.sinaisPaciente(pac.id),
+      api.listarAlertas(pac.id),
+    ]);
+    setHistorico(hist);
+    setSinais(sin);
+    setAlertas(al);
+  }, []);
+
+  useEffect(() => {
+    void carregarFilaEAgenda();
+  }, [carregarFilaEAgenda]);
+
+  useEffect(() => {
+    if (pacienteSel) {
+      void carregarDadosPaciente(pacienteSel);
+    }
+  }, [pacienteSel, carregarDadosPaciente]);
+
+  // Pacientes separados para o médico logado (fila de triagem + agenda)
+  const meusPacientes = useMemo(() => {
+    const ids = new Set<number>();
+    triagens.filter((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO').forEach((t) => ids.add(t.pacienteId));
+    agendamentos.filter((a) => a.status === 'AGENDADO').forEach((a) => ids.add(a.pacienteId));
+    const filtrados = pacientes.filter((p) => ids.has(p.id));
+    return filtrados.length > 0 ? filtrados : pacientes;
+  }, [pacientes, triagens, agendamentos]);
+
+  const listaExibida = modoLista === 'MINHA_FILA' ? meusPacientes : pacientes;
+
+  const avisosAlergia = useMemo(() => {
+    if (regTipo !== 'RECEITA') return [];
+    return detectarConflitoAlergia(pacienteSel?.alergias, regTitulo, regDetalhe);
+  }, [regTipo, pacienteSel?.alergias, regTitulo, regDetalhe]);
+
+  const handleSalvarDadosClinicos = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pacienteSel) return;
+    setErro(null);
+    try {
+      const atualizado = await api.atualizarDadosClinicos(pacienteSel.id, {
+        tipoSanguineo: tipoSang || undefined,
+        alergias: alergias || undefined,
+        comorbidades: comorbidades || undefined,
+      });
+      setPacienteSel(atualizado);
+      setSucesso('Alergias, tipo sanguíneo e comorbidades atualizados.');
+    } catch (err) {
+      setErro(err instanceof ApiError ? err.message : 'Erro ao atualizar dados clínicos.');
+    }
+  };
+
+  const handleCriarRegistro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pacienteSel) return;
+    setErro(null);
+    setSalvandoReg(true);
+    try {
+      await api.criarRegistro(
+        pacienteSel.id,
+        {
+          tipo: regTipo,
+          titulo: regTitulo,
+          detalhe: regDetalhe,
+          unidade: regTipo === 'EXAME' ? regUnidade : undefined,
+          nota: regNota || undefined,
+        },
+        regTipo === 'EXAME' ? regAnexo : null,
+      );
+      setRegTitulo('');
+      setRegDetalhe('');
+      setRegUnidade('');
+      setRegNota('');
+      setRegAnexo(null);
+      setSucesso(`${regTipo} registrado e criptografado com sucesso.`);
+      await carregarDadosPaciente(pacienteSel);
+    } catch (err) {
+      setErro(err instanceof ApiError ? err.message : 'Erro ao gravar registro no prontuário.');
+    } finally {
+      setSalvandoReg(false);
+    }
+  };
+
+  const handleRegistrarSinais = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pacienteSel) return;
+    setErro(null);
+    try {
+      const resp = await api.registrarSinais(pacienteSel.id, {
+        frequenciaCardiaca: fc ? Number(fc) : null,
+        saturacaoO2: spo2 ? Number(spo2) : null,
+        temperaturaC: temp ? Number(temp) : null,
+        pressaoSistolica: paSis ? Number(paSis) : null,
+        pressaoDiastolica: paDia ? Number(paDia) : null,
+        pesoKg: peso ? Number(peso) : null,
+        alturaCm: altura ? Number(altura) : null,
+      });
+      setFc('');
+      setSpo2('');
+      setTemp('');
+      setPaSis('');
+      setPaDia('');
+      setPeso('');
+      setAltura('');
+      setSucesso(
+        resp.alertas.length > 0
+          ? `Sinais gravados com ${resp.alertas.length} alerta(s) clínico(s) gerado(s)!`
+          : 'Sinais vitais registrados.',
+      );
+      await carregarDadosPaciente(pacienteSel);
+    } catch (err) {
+      setErro(err instanceof ApiError ? err.message : 'Erro ao registrar sinais vitais.');
+    }
+  };
+
+  const handleDownloadAnexo = async (registroId: number, nomeArquivo?: string | null) => {
+    if (!pacienteSel) return;
+    try {
+      const blob = await api.baixarAnexoBlob(pacienteSel.id, registroId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo || `exame-${registroId}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setErro(err instanceof ApiError ? err.message : 'Erro ao baixar anexo.');
+    }
+  };
+
+  if (!user) return null;
+
+  return (
+    <AppShell>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[#08474D]">Consultório Médico</h1>
+          <p className="text-sm text-slate-500">
+            Atendimentos exclusivos para {user.nomeExibicao || user.login}
+            {user.especialidade ? ` · ${user.especialidade}` : ''}
+          </p>
+        </div>
+        {pacienteSel && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="lime"
+              size="sm"
+              onClick={() => {
+                setPrintTipo('RECEITA');
+                setPrintOpen(true);
+              }}
+            >
+              <Printer className="h-4 w-4" />
+              Receita / Atestado / Relatório
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {erro && (
+        <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+          <span>{erro}</span>
+          <button type="button" onClick={() => setErro(null)}>✕</button>
+        </div>
+      )}
+      {sucesso && (
+        <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+          <span>{sucesso}</span>
+          <button type="button" onClick={() => setSucesso(null)}>✕</button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Sidebar de pacientes do médico */}
+        <aside className="lg:col-span-4 space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="mb-3 flex gap-1.5 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setModoLista('MINHA_FILA')}
+                className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
+                  modoLista === 'MINHA_FILA' ? 'bg-[#0D5C63] text-white' : 'text-slate-600'
+                }`}
+              >
+                Minha Fila/Agenda ({meusPacientes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoLista('TODOS')}
+                className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
+                  modoLista === 'TODOS' ? 'bg-[#0D5C63] text-white' : 'text-slate-600'
+                }`}
+              >
+                Todos ({pacientes.length})
+              </button>
+            </div>
+
+            <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+              {listaExibida.map((p) => {
+                const tri = triagens.find(
+                  (t) => t.pacienteId === p.id && t.status !== 'FINALIZADO' && t.status !== 'CANCELADO',
+                );
+                const ag = agendamentos.find((a) => a.pacienteId === p.id && a.status === 'AGENDADO');
+                const ativo = pacienteSel?.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPacienteSel(p)}
+                    className={`w-full rounded-xl border p-3 text-left transition ${
+                      ativo
+                        ? 'border-[#0D5C63] bg-[#E6F2F3] shadow-sm'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-bold text-slate-800">{p.nome}</span>
+                      {tri && <ManchesterBadge prioridade={tri.prioridade} />}
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {calcularIdade(p.dataNascimento)} anos · {p.tipoSanguineo || 'TS n/i'}
+                      {ag ? ` · ${formatarDataHora(ag.dataHora)}` : ''}
+                    </p>
+                    {p.alergias && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">Alergias: {p.alergias}</p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Fila de chamada direta do consultório */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#08474D]">
+              Minha Fila de Pré-Triagem
+            </h3>
+            <div className="space-y-2">
+              {triagens
+                .filter((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO')
+                .map((t) => (
+                  <div key={t.id} className="rounded-xl border border-slate-200 p-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-800">{t.nomeSocial || t.pacienteNome}</span>
+                      <ManchesterBadge prioridade={t.prioridade} />
+                    </div>
+                    <p className="mt-1 text-slate-600">{t.sintomas}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="lime"
+                        onClick={() =>
+                          void api
+                            .chamarTriagem(t.id, t.salaConsultorio ?? undefined)
+                            .then(() => {
+                              setSucesso(`Paciente ${t.pacienteNome} chamado no painel!`);
+                              return carregarFilaEAgenda();
+                            })
+                        }
+                      >
+                        <Megaphone className="h-3 w-3" /> Chamar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          void api.alterarStatusTriagem(t.id, 'FINALIZADO').then(carregarFilaEAgenda)
+                        }
+                      >
+                        <CheckCircle2 className="h-3 w-3" /> Finalizar
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* Área principal do prontuário */}
+        <section className="lg:col-span-8 space-y-5">
+          {pacienteSel ? (
+            <>
+              {/* Banner SUS + Alertas de Alergia */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-[#08474D]">
+                      {pacienteSel.nomeSocial || pacienteSel.nome}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Nasc: {formatarData(pacienteSel.dataNascimento)} ({calcularIdade(pacienteSel.dataNascimento)} anos) ·
+                      CPF: {pacienteSel.cpf || '—'} · CNS: {pacienteSel.cns || '—'}
+                    </p>
+                  </div>
+                  <Badge tone="teal">Tipo Sanguíneo: {pacienteSel.tipoSanguineo || 'Não inf.'}</Badge>
+                </div>
+
+                {pacienteSel.alergias && (
+                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
+                    ALERTA DE ALERGIA: {pacienteSel.alergias}
+                  </div>
+                )}
+
+                <form onSubmit={handleSalvarDadosClinicos} className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-4">
+                  <input
+                    value={tipoSang}
+                    onChange={(e) => setTipoSang(e.target.value)}
+                    placeholder="Tipo Sanguíneo (ex: O+)"
+                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={alergias}
+                    onChange={(e) => setAlergias(e.target.value)}
+                    placeholder="Alergias..."
+                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={comorbidades}
+                    onChange={(e) => setComorbidades(e.target.value)}
+                    placeholder="Comorbidades..."
+                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  />
+                  <Button type="submit" size="sm" variant="secondary">Atualizar Base Clínica</Button>
+                </form>
+              </div>
+
+              {/* Abas clínicas */}
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['PRONTUARIO', `Evolução, Receitas & Exames (${historico.length})`],
+                    ['SINAIS', `Sinais Vitais & IMC (${sinais.length})`],
+                    ['ALERTAS', `Alertas Clínicos (${alertas.length})`],
+                  ] as const
+                ).map(([k, lbl]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setAbaClinica(k)}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                      abaClinica === k
+                        ? 'bg-[#0D5C63] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              {abaClinica === 'PRONTUARIO' && (
+                <div className="space-y-5">
+                  <form
+                    onSubmit={handleCriarRegistro}
+                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-[#08474D]">Novo Registro no Prontuário</h3>
+                      <div className="flex gap-1.5">
+                        {(['ATENDIMENTO', 'RECEITA', 'EXAME'] as const).map((tp) => (
+                          <button
+                            key={tp}
+                            type="button"
+                            onClick={() => setRegTipo(tp)}
+                            className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                              regTipo === tp
+                                ? 'bg-[#D4EE8B] text-[#08474D]'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {tp}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {avisosAlergia.length > 0 && (
+                      <div className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-xs text-red-800">
+                        <div className="flex items-center gap-2 font-bold">
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
+                          ATENÇÃO PRESCRIÇÃO — CONFLITO COM ALERGIA DETECTADO!
+                        </div>
+                        <ul className="mt-1 list-disc pl-5">
+                          {avisosAlergia.map((av) => (
+                            <li key={av}>{av}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                          {regTipo === 'RECEITA' ? 'Medicamento prescrito *' : 'Título / Procedimento *'}
+                        </label>
+                        <input
+                          required
+                          value={regTitulo}
+                          onChange={(e) => setRegTitulo(e.target.value)}
+                          placeholder={
+                            regTipo === 'RECEITA'
+                              ? 'Ex: Amoxicilina 500mg ou Paracetamol 750mg'
+                              : 'Ex: Hemograma Completo / Evolução'
+                          }
+                          className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                        />
+                      </div>
+                      {regTipo === 'EXAME' && (
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-slate-700">Unidade do resultado *</label>
+                          <input
+                            required
+                            value={regUnidade}
+                            onChange={(e) => setRegUnidade(e.target.value)}
+                            placeholder="mg/dL, %, imagem..."
+                            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-slate-700">
+                        {regTipo === 'RECEITA' ? 'Posologia e duração *' : 'Descrição / Conduta *'}
+                      </label>
+                      <textarea
+                        required
+                        rows={2}
+                        value={regDetalhe}
+                        onChange={(e) => setRegDetalhe(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-slate-700">
+                        Nota Clínica Confidencial (AES-256-GCM · Invisível ao paciente)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={regNota}
+                        onChange={(e) => setRegNota(e.target.value)}
+                        placeholder="Observações sigilosas da equipe médica..."
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+
+                    {regTipo === 'EXAME' && (
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                          Arquivo do Exame (PDF, PNG ou JPG) *
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#0D5C63]/40 bg-[#E6F2F3]/40 p-3 text-xs font-medium text-[#08474D]">
+                          <Upload className="h-4 w-4" />
+                          <span>{regAnexo ? regAnexo.name : 'Selecionar arquivo para criptografia e anexo...'}</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.png,.jpg,.jpeg"
+                            required
+                            onChange={(e) => setRegAnexo(e.target.files?.[0] ?? null)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end gap-2">
+                      {regTipo === 'RECEITA' && regTitulo && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            setPrintTipo('RECEITA');
+                            setPrintOpen(true);
+                          }}
+                        >
+                          <Printer className="h-4 w-4" /> Pré-visualizar Receita
+                        </Button>
+                      )}
+                      <Button type="submit" loading={salvandoReg}>Salvar no Prontuário</Button>
+                    </div>
+                  </form>
+
+                  <div className="space-y-3">
+                    {historico.map((r) => (
+                      <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Badge tone={r.tipo === 'EXAME' ? 'sky' : r.tipo === 'RECEITA' ? 'lime' : 'teal'}>
+                              {r.tipo}
+                            </Badge>
+                            <h4 className="font-bold text-slate-800">{r.titulo}</h4>
+                          </div>
+                          <span className="text-xs text-slate-400">
+                            {formatarDataHora(r.criadoEm)} · Dr(a). {r.responsavel}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-sm text-slate-700">
+                          {r.detalhe} {r.unidade ? `(${r.unidade})` : ''}
+                        </p>
+                        {r.nota && (
+                          <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 border border-amber-200">
+                            <strong>Nota Sigilosa (Decifrada):</strong> {r.nota}
+                          </div>
+                        )}
+                        {r.anexoNome && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDownloadAnexo(r.id, r.anexoNome)}
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#E6F2F3] px-3 py-1.5 text-xs font-semibold text-[#08474D] hover:bg-[#d2eaec]"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Baixar {r.anexoNome}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {abaClinica === 'SINAIS' && (
+                <div className="space-y-5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <SparklineChart
+                      titulo="Freq. Cardíaca"
+                      unidade="bpm"
+                      valores={sinais.map((s) => s.frequenciaCardiaca).filter((v): v is number => v !== null)}
+                    />
+                    <SparklineChart
+                      titulo="Saturação O₂"
+                      unidade="%"
+                      cor="#0284c7"
+                      valores={sinais.map((s) => s.saturacaoO2).filter((v): v is number => v !== null)}
+                    />
+                    <SparklineChart
+                      titulo="Temperatura"
+                      unidade="°C"
+                      cor="#d97706"
+                      valores={sinais.map((s) => s.temperaturaC).filter((v): v is number => v !== null)}
+                    />
+                    <SparklineChart
+                      titulo="IMC"
+                      unidade="kg/m²"
+                      cor="#059669"
+                      valores={sinais.map((s) => s.imc).filter((v): v is number => v !== null)}
+                    />
+                  </div>
+
+                  <form
+                    onSubmit={handleRegistrarSinais}
+                    className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-4"
+                  >
+                    <h3 className="col-span-full text-sm font-bold text-[#08474D]">Nova Medição de Sinais Vitais</h3>
+                    <input type="number" placeholder="FC (bpm)" value={fc} onChange={(e) => setFc(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" placeholder="SpO2 (%)" value={spo2} onChange={(e) => setSpo2(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" step="0.1" placeholder="Temp (°C)" value={temp} onChange={(e) => setTemp(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" placeholder="PA Sistólica" value={paSis} onChange={(e) => setPaSis(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" placeholder="PA Diastólica" value={paDia} onChange={(e) => setPaDia(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" step="0.1" placeholder="Peso (kg)" value={peso} onChange={(e) => setPeso(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" step="0.1" placeholder="Altura (cm)" value={altura} onChange={(e) => setAltura(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <Button type="submit" size="sm">Registrar Sinais</Button>
+                  </form>
+
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-2">Data</th>
+                          <th className="py-2">FC</th>
+                          <th className="py-2">SpO₂</th>
+                          <th className="py-2">Temp</th>
+                          <th className="py-2">PA</th>
+                          <th className="py-2">IMC</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {sinais.map((s) => (
+                          <tr key={s.id}>
+                            <td className="py-2">{formatarDataHora(s.medidoEm)}</td>
+                            <td className="py-2">{s.frequenciaCardiaca ?? '—'} bpm</td>
+                            <td className="py-2">{s.saturacaoO2 ?? '—'}%</td>
+                            <td className="py-2">{s.temperaturaC ?? '—'} °C</td>
+                            <td className="py-2">
+                              {s.pressaoSistolica && s.pressaoDiastolica
+                                ? `${s.pressaoSistolica}/${s.pressaoDiastolica}`
+                                : '—'}
+                            </td>
+                            <td className="py-2 font-semibold">{s.imc ?? '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {abaClinica === 'ALERTAS' && (
+                <div className="space-y-3">
+                  {alertas.length === 0 ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                      <Activity className="mx-auto mb-2 h-6 w-6 text-emerald-600" />
+                      Nenhum alerta clínico disparado para este paciente.
+                    </div>
+                  ) : (
+                    alertas.map((a) => (
+                      <div key={a.id} className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
+                        <div className="flex items-center justify-between">
+                          <Badge tone={a.severidade === 'CRITICA' || a.severidade === 'ALTA' ? 'red' : 'amber'}>
+                            {a.severidade} · {a.regra}
+                          </Badge>
+                          <span className="text-xs text-slate-400">{formatarDataHora(a.criadoEm)}</span>
+                        </div>
+                        <p className="mt-2 text-sm font-medium text-slate-800">{a.justificativa}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+              <FileText className="mx-auto mb-2 h-8 w-8 text-slate-400" />
+              Selecione um paciente na barra lateral para abrir o prontuário eletrônico.
+            </div>
+          )}
+        </section>
+      </div>
+
+      {pacienteSel && (
+        <PrintableDocumentModal
+          open={printOpen}
+          onClose={() => setPrintOpen(false)}
+          tipoInicial={printTipo}
+          profissional={user}
+          paciente={pacienteSel}
+          registros={historico}
+          sinais={sinais}
+          tituloReceitaInicial={regTipo === 'RECEITA' ? regTitulo : ''}
+          detalheReceitaInicial={regTipo === 'RECEITA' ? regDetalhe : ''}
+        />
+      )}
+    </AppShell>
+  );
+};

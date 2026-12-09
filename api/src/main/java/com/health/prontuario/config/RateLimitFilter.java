@@ -75,8 +75,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private static int limiteParaRota(String uri, String metodo) {
-        if ("POST".equalsIgnoreCase(metodo) && "/auth/registrar-paciente".equals(uri)) {
-            return LIMITE_CADASTRO;
+        if ("POST".equalsIgnoreCase(metodo)) {
+            if ("/auth/registrar-paciente".equals(uri)
+                    || "/auth/esqueci-senha".equals(uri)
+                    || "/auth/redefinir-senha".equals(uri)) {
+                return LIMITE_CADASTRO;
+            }
+            if ("/auth/login".equals(uri)) {
+                return LIMITE_AUTH;
+            }
         }
         if ("GET".equalsIgnoreCase(metodo) && "/me".equals(uri)) {
             return LIMITE_AUTH;

@@ -39,6 +39,18 @@ public class Usuario {
     @Column(length = 40)
     private String registroProfissional;
 
+    @Column(length = 80)
+    private String especialidade;
+
+    @Column(length = 14)
+    private String cpf;
+
+    @Column(nullable = false)
+    private boolean precisaTrocarSenha = false;
+
+    @Column(nullable = false)
+    private boolean ativo = true;
+
     protected Usuario() { }
 
     public Usuario(String login, String senhaHash, PerfilUsuario perfil) {
@@ -74,6 +86,22 @@ public class Usuario {
         this.registroProfissional = limpar(registroProfissional);
     }
 
+    public void definirEspecialidade(String especialidade) {
+        this.especialidade = limpar(especialidade);
+    }
+
+    public void definirCpf(String cpf) {
+        this.cpf = limpar(cpf);
+    }
+
+    public void definirPrecisaTrocarSenha(boolean precisa) {
+        this.precisaTrocarSenha = precisa;
+    }
+
+    public void definirAtivo(boolean ativo) {
+        this.ativo = ativo;
+    }
+
     private static String limpar(String valor) {
         return (valor == null || valor.isBlank()) ? null : valor.trim();
     }
@@ -86,6 +114,10 @@ public class Usuario {
     public String getEmail() { return email; }
     public String getTelefone() { return telefone; }
     public String getRegistroProfissional() { return registroProfissional; }
+    public String getEspecialidade() { return especialidade; }
+    public String getCpf() { return cpf; }
+    public boolean isPrecisaTrocarSenha() { return precisaTrocarSenha; }
+    public boolean isAtivo() { return ativo; }
 
     @Override
     public String toString() { return "Usuario{login=" + login + ", perfil=" + perfil + "}"; }

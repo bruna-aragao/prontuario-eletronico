@@ -62,6 +62,7 @@ public class RegistroController {
     }
 
     private static boolean ehMedico(Authentication auth) {
-        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MEDICO"));
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MEDICO") || a.getAuthority().equals("ROLE_ADMIN"));
     }
 }

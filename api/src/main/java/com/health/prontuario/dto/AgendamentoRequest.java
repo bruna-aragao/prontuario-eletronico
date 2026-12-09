@@ -11,4 +11,11 @@ public record AgendamentoRequest(
         @NotNull(message = "informe o tipo (CONSULTA ou EXAME)") TipoAgendamento tipo,
         @NotBlank(message = "informe a especialidade ou o nome do exame")
         @Size(max = 100, message = "no máximo 100 caracteres") String descricao,
-        @NotNull(message = "informe a data e a hora") LocalDateTime dataHora) { }
+        @NotNull(message = "informe a data e a hora") LocalDateTime dataHora,
+        String medicoLogin,
+        String especialidade) {
+
+    public AgendamentoRequest(Long pacienteId, TipoAgendamento tipo, String descricao, LocalDateTime dataHora) {
+        this(pacienteId, tipo, descricao, dataHora, null, null);
+    }
+}

@@ -13,9 +13,35 @@ services:
       timeout: 5s
       retries: 5
     volumes:
-      # Volume nomeado: os dados sobrevivem a "docker compose down" e "up".
-      # Só "docker compose down -v" apaga o banco.
       - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/prontuario
+      DB_USER: prontuario
+      DB_PASSWORD: ${DB_PASSWORD:-prontuario}
+      CRYPTO_KEY: ${CRYPTO_KEY:?Defina CRYPTO_KEY no .env antes de subir com Docker}
+      JWT_SECRET: ${JWT_SECRET:-}
+      SENHA_INICIAL: ${SENHA_INICIAL:-senha123}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-3000}:80"
 
 volumes:
   pgdata:
