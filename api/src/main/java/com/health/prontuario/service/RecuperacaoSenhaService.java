@@ -51,7 +51,7 @@ public class RecuperacaoSenhaService {
             try {
                 mailService.enviarEmailRecuperacaoSenha(
                         usuario.get().getEmail(),
-                        usuario.get().getNome(),
+                        usuario.get().getNomeExibicao(),
                         linkRecuperacao
                 );
             } catch (Exception e) {
