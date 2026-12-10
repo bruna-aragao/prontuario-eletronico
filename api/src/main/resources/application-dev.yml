@@ -3,6 +3,17 @@ spring:
     url: jdbc:h2:mem:prontuario;DB_CLOSE_DELAY=-1
     username: sa
     password:
+  mail:
+    host: smtp.mailtrap.io
+    port: 587
+    username: ${MAIL_USERNAME:test}
+    password: ${MAIL_PASSWORD:test}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 app:
   crypto:
     key: glYWVqDfAkaYbLF5GDgW8R+L+8B0dMsBm1Jxw708xqQ=   # chave SOMENTE para desenvolvimento
