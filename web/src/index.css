@@ -4,9 +4,14 @@
 
 @layer base {
   body {
-    background-color: #F4F7F6;
+    background-color: #F6F8F8;
     color: #1E293B;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+.clinical-num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Feedback Tátil Global de Clique e Interação (padrão Auditoria, GPU-accelerated) ── */

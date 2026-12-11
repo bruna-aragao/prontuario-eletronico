@@ -87,7 +87,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7F6] text-slate-800">
+    <div className="min-h-screen bg-[#F6F8F8] text-slate-800">
       {/* Linha institucional no topo para conectar identidade ao tema verde-petróleo */}
       <div className="no-print h-[3px] w-full bg-[#0D5C63]" />
 
@@ -175,11 +175,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               </button>
 
               {menuContaOpen && (
-                <div className="animate-dropdownOpen absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-2xl bg-white py-1.5 shadow-2xl ring-1 ring-slate-900/10">
+                <div className="animate-dropdownOpen absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-lg border border-slate-200 bg-white py-1.5 shadow-lg">
                   <div className="border-b border-slate-100 px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs font-bold text-slate-900">{nomeUsuario}</p>
-                      <span className="shrink-0 rounded-full bg-[#E6F2F3] px-2 py-0.5 text-[10px] font-semibold text-[#08474D]">
+                      <span className="shrink-0 rounded bg-[#E6F2F3] px-2 py-0.5 text-[10px] font-semibold text-[#08474D]">
                         {formatarPerfil(user.perfil)}
                       </span>
                     </div>

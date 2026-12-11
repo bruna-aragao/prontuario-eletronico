@@ -295,10 +295,10 @@ export const MedicoPage: React.FC = () => {
 
   return (
     <AppShell>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#08474D]">Consultório Médico</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">Consultório Médico</h1>
+          <p className="mt-1 text-xs text-slate-500">
             Atendimentos exclusivos para {user.nomeExibicao || user.login}
             {user.especialidade ? ` · ${user.especialidade}` : ''}
           </p>
@@ -306,7 +306,7 @@ export const MedicoPage: React.FC = () => {
         {pacienteSel && (
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="lime"
+              variant="primary"
               size="sm"
               onClick={() => {
                 setPrintTipo('RECEITA');
@@ -323,13 +323,13 @@ export const MedicoPage: React.FC = () => {
       </div>
 
       {erro && (
-        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           <span>{erro}</span>
           <button type="button" onClick={() => setErro(null)} className="tap-feedback px-1">✕</button>
         </div>
       )}
       {sucesso && (
-        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
           <span>{sucesso}</span>
           <button type="button" onClick={() => setSucesso(null)} className="tap-feedback px-1">✕</button>
         </div>
@@ -341,13 +341,15 @@ export const MedicoPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Sidebar de pacientes do médico */}
         <aside className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex gap-1.5 rounded-xl bg-slate-100 p-1">
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <div className="mb-3 flex gap-1 rounded-md border border-slate-200 bg-slate-50 p-0.5">
               <button
                 type="button"
                 onClick={() => setModoLista('MINHA_FILA')}
-                className={`tap-feedback flex-1 rounded-lg py-1.5 text-xs font-bold ${
-                  modoLista === 'MINHA_FILA' ? 'bg-[#0D5C63] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                className={`tap-feedback flex-1 rounded py-1.5 text-xs font-medium ${
+                  modoLista === 'MINHA_FILA'
+                    ? 'bg-white font-semibold text-[#0D5C63] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Minha Fila/Agenda ({meusPacientes.length})
@@ -355,8 +357,10 @@ export const MedicoPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModoLista('TODOS')}
-                className={`tap-feedback flex-1 rounded-lg py-1.5 text-xs font-bold ${
-                  modoLista === 'TODOS' ? 'bg-[#0D5C63] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                className={`tap-feedback flex-1 rounded py-1.5 text-xs font-medium ${
+                  modoLista === 'TODOS'
+                    ? 'bg-white font-semibold text-[#0D5C63] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Todos ({pacientes.length})
@@ -369,7 +373,7 @@ export const MedicoPage: React.FC = () => {
                 value={buscaPaciente}
                 onChange={(e) => setBuscaPaciente(e.target.value)}
                 placeholder="Buscar paciente por nome ou CPF..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:bg-white focus:outline-none"
+                className="w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -385,14 +389,14 @@ export const MedicoPage: React.FC = () => {
                     key={p.id}
                     type="button"
                     onClick={() => setPacienteSel(p)}
-                    className={`tap-feedback w-full rounded-xl border p-3 text-left ${
+                    className={`tap-feedback w-full rounded-md border p-3 text-left ${
                       ativo
-                        ? 'border-[#0D5C63] bg-[#E6F2F3] shadow-sm'
+                        ? 'border-[#0D5C63] bg-[#E6F2F3]'
                         : 'border-slate-200 bg-white hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-bold text-slate-800">{p.nome}</span>
+                      <span className="text-sm font-semibold text-slate-900">{p.nome}</span>
                       {tri && <ManchesterBadge prioridade={tri.prioridade} />}
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
@@ -409,15 +413,15 @@ export const MedicoPage: React.FC = () => {
           </div>
 
           {/* Fila de chamada direta do consultório */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#08474D]">
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <h3 className="mb-3 border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-600">
               Minha Fila de Pré-Triagem
             </h3>
             <div className="space-y-2">
               {triagens
                 .filter((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO')
                 .map((t) => (
-                  <div key={t.id} className="rounded-xl border border-slate-200 p-2.5 text-xs">
+                  <div key={t.id} className="rounded-md border border-slate-200 p-2.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-slate-800">{t.nomeSocial || t.pacienteNome}</span>
                       <ManchesterBadge prioridade={t.prioridade} />
@@ -459,17 +463,17 @@ export const MedicoPage: React.FC = () => {
           {pacienteSel ? (
             <>
               {/* Banner SUS + Alertas de Alergia */}
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-lg border border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0D5C63] text-sm font-bold text-[#D4EE8B]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#0D5C63] text-sm font-semibold text-[#D4EE8B]">
                       {iniciaisNome(pacienteSel.nomeSocial || pacienteSel.nome)}
                     </span>
                     <div>
-                      <h2 className="text-xl font-bold text-[#08474D]">
+                      <h2 className="text-lg font-semibold text-slate-900">
                         {pacienteSel.nomeSocial || pacienteSel.nome}
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="clinical-num text-xs text-slate-500">
                         Nasc: {formatarData(pacienteSel.dataNascimento)} ({calcularIdade(pacienteSel.dataNascimento)} anos) ·
                         CPF: {pacienteSel.cpf || '—'} · CNS: {pacienteSel.cns || '—'}
                       </p>
@@ -479,29 +483,25 @@ export const MedicoPage: React.FC = () => {
                 </div>
 
                 {pacienteSel.alergias && (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
+                  <div className="mt-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
                     <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
                     ALERTA DE ALERGIA: {pacienteSel.alergias}
                   </div>
                 )}
 
                 {ultimoSinal && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-600">
-                    <span className="font-bold uppercase tracking-wide text-[#08474D]">Últimos Sinais:</span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
-                      <i className="bi bi-heart-pulse text-rose-600" aria-hidden="true" />
+                  <div className="clinical-num mt-3 flex flex-wrap items-center gap-2 rounded-md border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-600">
+                    <span className="font-semibold uppercase tracking-wide text-slate-600">Últimos Sinais:</span>
+                    <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">
                       FC {ultimoSinal.frequenciaCardiaca ?? '—'} bpm
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
-                      <i className="bi bi-droplet-half text-sky-600" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">
                       SpO₂ {ultimoSinal.saturacaoO2 ?? '—'}%
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
-                      <i className="bi bi-thermometer-half text-amber-600" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">
                       Temp {ultimoSinal.temperaturaC ?? '—'} °C
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
-                      <i className="bi bi-activity text-[#0D5C63]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 font-mono">
                       PA{' '}
                       {ultimoSinal.pressaoSistolica && ultimoSinal.pressaoDiastolica
                         ? `${ultimoSinal.pressaoSistolica}/${ultimoSinal.pressaoDiastolica}`
@@ -515,26 +515,26 @@ export const MedicoPage: React.FC = () => {
                     value={tipoSang}
                     onChange={(e) => setTipoSang(e.target.value)}
                     placeholder="Tipo Sanguíneo (ex: O+)"
-                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                    className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
                   <input
                     value={alergias}
                     onChange={(e) => setAlergias(e.target.value)}
                     placeholder="Alergias..."
-                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                    className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
                   <input
                     value={comorbidades}
                     onChange={(e) => setComorbidades(e.target.value)}
                     placeholder="Comorbidades..."
-                    className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                    className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
                   <Button type="submit" size="sm" variant="secondary">Atualizar Base Clínica</Button>
                 </form>
               </div>
 
               {/* Abas clínicas */}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-6 border-b border-slate-200" role="tablist">
                 {(
                   [
                     ['PRONTUARIO', `Evolução, Receitas & Exames (${historico.length})`],
@@ -546,11 +546,13 @@ export const MedicoPage: React.FC = () => {
                   <button
                     key={k}
                     type="button"
+                    role="tab"
+                    aria-selected={abaClinica === k}
                     onClick={() => setAbaClinica(k)}
-                    className={`tap-feedback rounded-xl px-4 py-2 text-xs font-bold ${
+                    className={`border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                       abaClinica === k
-                        ? 'bg-[#0D5C63] text-white shadow-sm'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'border-[#0D5C63] text-[#0D5C63]'
+                        : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     {lbl}
@@ -563,9 +565,9 @@ export const MedicoPage: React.FC = () => {
                   key={`${pacienteSel.id}-dados`}
                   className="animate-tabEnter grid grid-cols-1 gap-4 md:grid-cols-2"
                 >
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
-                      <UserRound className="h-4 w-4" />
+                  <div className="rounded-lg border border-slate-200 bg-white p-5">
+                    <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900">
+                      <UserRound className="h-4 w-4 text-slate-500" />
                       Identificação Civil e Cartão SUS
                     </h3>
                     <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -586,9 +588,9 @@ export const MedicoPage: React.FC = () => {
                   </div>
 
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                      <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
-                        <Phone className="h-4 w-4" />
+                    <div className="rounded-lg border border-slate-200 bg-white p-5">
+                      <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900">
+                        <Phone className="h-4 w-4 text-slate-500" />
                         Filiação e Contatos
                       </h3>
                       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -601,9 +603,9 @@ export const MedicoPage: React.FC = () => {
                       </dl>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                      <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
-                        <Home className="h-4 w-4" />
+                    <div className="rounded-lg border border-slate-200 bg-white p-5">
+                      <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900">
+                        <Home className="h-4 w-4 text-slate-500" />
                         Endereço Residencial
                       </h3>
                       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -630,9 +632,9 @@ export const MedicoPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="md:col-span-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
-                      <Stethoscope className="h-4 w-4" />
+                  <div className="md:col-span-2 rounded-lg border border-slate-200 bg-white p-5">
+                    <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900">
+                      <Stethoscope className="h-4 w-4 text-slate-500" />
                       Resumo Clínico Cadastrado
                     </h3>
                     <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -660,7 +662,7 @@ export const MedicoPage: React.FC = () => {
                 <div key={`${pacienteSel.id}-prontuario`} className="animate-tabEnter space-y-5">
                   <form
                     onSubmit={handleCriarRegistro}
-                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                    className="space-y-3 rounded-lg border border-slate-200 bg-white p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-[#08474D]">Novo Registro no Prontuário</h3>
@@ -846,9 +848,9 @@ export const MedicoPage: React.FC = () => {
                         key={chave}
                         type="button"
                         onClick={() => setFiltroHistorico(chave)}
-                        className={`tap-feedback inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                        className={`tap-feedback inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
                           filtroHistorico === chave
-                            ? 'bg-[#D4EE8B] text-[#08474D] shadow-sm'
+                            ? 'bg-[#0D5C63] text-white'
                             : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
@@ -860,7 +862,7 @@ export const MedicoPage: React.FC = () => {
 
                   <div className="space-y-3">
                     {historicoFiltrado.map((r) => (
-                      <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                      <div key={r.id} className="rounded-lg border border-slate-200 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Badge tone={r.tipo === 'EXAME' ? 'sky' : r.tipo === 'RECEITA' ? 'lime' : 'teal'}>
@@ -943,45 +945,45 @@ export const MedicoPage: React.FC = () => {
 
                   <form
                     onSubmit={handleRegistrarSinais}
-                    className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-4"
+                    className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-4"
                   >
-                    <h3 className="col-span-full text-sm font-bold text-[#08474D]">Nova Medição de Sinais Vitais</h3>
-                    <input type="number" placeholder="FC (bpm)" value={fc} onChange={(e) => setFc(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                    <input type="number" placeholder="SpO2 (%)" value={spo2} onChange={(e) => setSpo2(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                    <input type="number" step="0.1" placeholder="Temp (°C)" value={temp} onChange={(e) => setTemp(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                    <input type="number" placeholder="PA Sistólica" value={paSis} onChange={(e) => setPaSis(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                    <input type="number" placeholder="PA Diastólica" value={paDia} onChange={(e) => setPaDia(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                    <input type="number" step="0.1" placeholder="Peso (kg)" value={peso} onChange={(e) => setPeso(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
-                    <input type="number" step="0.1" placeholder="Altura (cm)" value={altura} onChange={(e) => setAltura(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                    <h3 className="col-span-full text-sm font-semibold text-slate-900">Nova Medição de Sinais Vitais</h3>
+                    <input type="number" placeholder="FC (bpm)" value={fc} onChange={(e) => setFc(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" placeholder="SpO2 (%)" value={spo2} onChange={(e) => setSpo2(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" step="0.1" placeholder="Temp (°C)" value={temp} onChange={(e) => setTemp(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" placeholder="PA Sistólica" value={paSis} onChange={(e) => setPaSis(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" placeholder="PA Diastólica" value={paDia} onChange={(e) => setPaDia(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" step="0.1" placeholder="Peso (kg)" value={peso} onChange={(e) => setPeso(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
+                    <input type="number" step="0.1" placeholder="Altura (cm)" value={altura} onChange={(e) => setAltura(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-xs" />
                     <Button type="submit" size="sm">Registrar Sinais</Button>
                   </form>
 
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-slate-500">
-                          <th className="py-2">Data</th>
-                          <th className="py-2">FC</th>
-                          <th className="py-2">SpO₂</th>
-                          <th className="py-2">Temp</th>
-                          <th className="py-2">PA</th>
-                          <th className="py-2">IMC</th>
-                          <th className="py-2">Responsável</th>
+                        <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                          <th className="py-2 font-medium">Data</th>
+                          <th className="py-2 font-medium">FC</th>
+                          <th className="py-2 font-medium">SpO₂</th>
+                          <th className="py-2 font-medium">Temp</th>
+                          <th className="py-2 font-medium">PA</th>
+                          <th className="py-2 font-medium">IMC</th>
+                          <th className="py-2 font-medium">Responsável</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="clinical-num divide-y divide-slate-100">
                         {sinais.map((s) => (
                           <tr key={s.id}>
                             <td className="py-2">{formatarDataHora(s.medidoEm)}</td>
-                            <td className="py-2">{s.frequenciaCardiaca ?? '—'} bpm</td>
-                            <td className="py-2">{s.saturacaoO2 ?? '—'}%</td>
-                            <td className="py-2">{s.temperaturaC ?? '—'} °C</td>
-                            <td className="py-2">
+                            <td className="py-2 font-mono">{s.frequenciaCardiaca ?? '—'} bpm</td>
+                            <td className="py-2 font-mono">{s.saturacaoO2 ?? '—'}%</td>
+                            <td className="py-2 font-mono">{s.temperaturaC ?? '—'} °C</td>
+                            <td className="py-2 font-mono">
                               {s.pressaoSistolica && s.pressaoDiastolica
                                 ? `${s.pressaoSistolica}/${s.pressaoDiastolica}`
                                 : '—'}
                             </td>
-                            <td className="py-2 font-semibold">{s.imc ?? '—'}</td>
+                            <td className="py-2 font-mono font-semibold">{s.imc ?? '—'}</td>
                             <td className="py-2 text-slate-500">{formatarResponsavelSinal(s.registradoPor)}</td>
                           </tr>
                         ))}
@@ -994,19 +996,18 @@ export const MedicoPage: React.FC = () => {
               {abaClinica === 'ALERTAS' && (
                 <div key={`${pacienteSel.id}-alertas`} className="animate-tabEnter space-y-3">
                   {alertas.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                    <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
                       <Activity className="mx-auto mb-2 h-6 w-6 text-emerald-600" />
                       Nenhum alerta clínico disparado para este paciente.
                     </div>
                   ) : (
                     alertas.map((a) => (
-                      <div key={a.id} className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
+                      <div key={a.id} className="rounded-lg border border-red-200 bg-white p-4">
                         <div className="flex items-center justify-between gap-2">
                           <Badge tone={a.severidade === 'CRITICA' || a.severidade === 'ALTA' ? 'red' : 'amber'}>
-                            <i className="bi bi-exclamation-triangle-fill text-[11px]" aria-hidden="true" />
                             {formatarSeveridade(a.severidade)} · {formatarRegraAlerta(a.regra)}
                           </Badge>
-                          <span className="text-xs text-slate-400">{formatarDataHora(a.criadoEm)}</span>
+                          <span className="clinical-num text-xs text-slate-400">{formatarDataHora(a.criadoEm)}</span>
                         </div>
                         <p className="mt-2 text-sm font-medium text-slate-800">{a.justificativa}</p>
                       </div>
@@ -1016,7 +1017,7 @@ export const MedicoPage: React.FC = () => {
               )}
             </>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+            <div className="rounded-lg border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
               <FileText className="mx-auto mb-2 h-8 w-8 text-slate-400" />
               Selecione um paciente na barra lateral para abrir o prontuário eletrônico.
             </div>

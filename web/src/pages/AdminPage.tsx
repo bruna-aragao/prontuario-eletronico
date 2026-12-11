@@ -149,13 +149,12 @@ export const AdminPage: React.FC = () => {
 
   return (
     <AppShell>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-[#08474D]">
-            <i className="bi bi-shield-check text-xl text-[#0D5C63]" aria-hidden="true" />
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
             Painel do Administrador
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             Gestão de usuários, indicadores da unidade, auditoria de acessos e relatórios
           </p>
         </div>
@@ -165,7 +164,7 @@ export const AdminPage: React.FC = () => {
             Relatório Gerencial
           </Button>
           <Button
-            variant="lime"
+            variant="primary"
             size="sm"
             onClick={() => {
               setModalErro(null);
@@ -178,39 +177,37 @@ export const AdminPage: React.FC = () => {
         </div>
       </div>
 
-      {erro && <div className="animate-popIn mb-4 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{erro}</div>}
-      {sucesso && <div className="animate-popIn mb-4 rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{sucesso}</div>}
+      {erro && <div className="animate-popIn mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">{erro}</div>}
+      {sucesso && <div className="animate-popIn mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{sucesso}</div>}
 
       {carregando ? (
         <HeartbeatLoader label="Carregando..." sublabel="Buscando indicadores da unidade e auditoria" />
       ) : (
         <>
-          {/* KPIs */}
+          {/* Painel Unificado de KPIs */}
           {dash && (
-            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mb-6 grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6">
               {kpis.map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-xl border border-slate-200 border-l-4 border-l-[#0D5C63] bg-white p-4 shadow-sm"
-                >
-                  <div className="flex items-center justify-between text-slate-500">
-                    <p className="text-[11px] font-semibold uppercase">{item.label}</p>
-                    <i className={`bi ${item.icone} text-sm text-[#0D5C63]`} aria-hidden="true" />
-                  </div>
-                  <p className="mt-1 text-2xl font-extrabold text-[#08474D]">{item.valor}</p>
+                <div key={item.label} className="px-4 py-3.5">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{item.label}</p>
+                  <p className="clinical-num mt-1 font-mono text-2xl font-semibold text-slate-900">
+                    {item.valor}
+                  </p>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="mb-4 flex gap-2" role="tablist">
+          <div className="mb-5 flex gap-6 border-b border-slate-200" role="tablist">
             <button
               type="button"
               role="tab"
               aria-selected={aba === 'USUARIOS'}
               onClick={() => setAba('USUARIOS')}
-              className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
-                aba === 'USUARIOS' ? 'bg-[#0D5C63] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              className={`inline-flex items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                aba === 'USUARIOS'
+                  ? 'border-[#0D5C63] text-[#0D5C63]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
               <Users className="h-4 w-4" /> Usuários ({usuarios.length})
@@ -220,8 +217,10 @@ export const AdminPage: React.FC = () => {
               role="tab"
               aria-selected={aba === 'AUDITORIA'}
               onClick={() => setAba('AUDITORIA')}
-              className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
-                aba === 'AUDITORIA' ? 'bg-[#0D5C63] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+              className={`inline-flex items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
+                aba === 'AUDITORIA'
+                  ? 'border-[#0D5C63] text-[#0D5C63]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
               <ShieldCheck className="h-4 w-4" /> Auditoria de Acessos ({auditoria.length})
@@ -229,22 +228,22 @@ export const AdminPage: React.FC = () => {
           </div>
 
           {aba === 'USUARIOS' && (
-            <div key="aba-usuarios" className="animate-tabEnter overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div key="aba-usuarios" className="animate-tabEnter overflow-x-auto rounded-lg border border-slate-200 bg-white p-5">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                    <th className="px-3 py-2.5">Login</th>
-                    <th className="px-3 py-2.5">Perfil</th>
-                    <th className="px-3 py-2.5">Nome / Especialidade</th>
-                    <th className="px-3 py-2.5">CRM / Registro</th>
-                    <th className="px-3 py-2.5">Status</th>
-                    <th className="px-3 py-2.5 text-right">Ações</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th className="px-3 py-2.5 font-medium">Login</th>
+                    <th className="px-3 py-2.5 font-medium">Perfil</th>
+                    <th className="px-3 py-2.5 font-medium">Nome / Especialidade</th>
+                    <th className="px-3 py-2.5 font-medium">CRM / Registro</th>
+                    <th className="px-3 py-2.5 font-medium">Status</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {usuarios.map((u) => (
                     <tr key={u.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-2.5 font-mono font-bold text-[#08474D]">{u.login}</td>
+                      <td className="px-3 py-2.5 font-mono font-semibold text-[#08474D]">{u.login}</td>
                       <td className="px-3 py-2.5">
                         <Badge tone={u.perfil === 'ADMIN' ? 'lime' : u.perfil === 'MEDICO' ? 'teal' : 'slate'}>
                           {formatarPerfil(u.perfil)}
@@ -254,7 +253,7 @@ export const AdminPage: React.FC = () => {
                         <div className="font-semibold text-slate-800">{u.nomeExibicao || '—'}</div>
                         {u.especialidade && <div className="text-[11px] text-slate-500">{u.especialidade}</div>}
                       </td>
-                      <td className="px-3 py-2.5">{u.registroProfissional || '—'}</td>
+                      <td className="px-3 py-2.5 font-mono">{u.registroProfissional || '—'}</td>
                       <td className="px-3 py-2.5">
                         <Badge tone={u.ativo ? 'emerald' : 'red'}>{u.ativo ? 'Ativo' : 'Desativado'}</Badge>
                         {u.precisaTrocarSenha && <Badge tone="amber" className="ml-1">1º acesso pendente</Badge>}
@@ -279,26 +278,23 @@ export const AdminPage: React.FC = () => {
           )}
 
           {aba === 'AUDITORIA' && (
-            <div key="aba-auditoria" className="animate-tabEnter overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div key="aba-auditoria" className="animate-tabEnter overflow-x-auto rounded-lg border border-slate-200 bg-white p-5">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                    <th className="px-3 py-2.5">Data / Hora</th>
-                    <th className="px-3 py-2.5">Usuário</th>
-                    <th className="px-3 py-2.5">Evento</th>
-                    <th className="px-3 py-2.5">Detalhe</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th className="px-3 py-2.5 font-medium">Data / Hora</th>
+                    <th className="px-3 py-2.5 font-medium">Usuário</th>
+                    <th className="px-3 py-2.5 font-medium">Evento</th>
+                    <th className="px-3 py-2.5 font-medium">Detalhe</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {auditoria.map((l) => (
                     <tr key={l.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 text-slate-500">{formatarDataHora(l.ocorridoEm)}</td>
-                      <td className="px-3 py-2 font-mono font-bold text-[#08474D]">{l.usuarioLogin}</td>
+                      <td className="clinical-num px-3 py-2 text-slate-500">{formatarDataHora(l.ocorridoEm)}</td>
+                      <td className="px-3 py-2 font-mono font-semibold text-[#08474D]">{l.usuarioLogin}</td>
                       <td className="px-3 py-2">
-                        <Badge tone="teal">
-                          <i className="bi bi-activity text-[11px]" aria-hidden="true" />
-                          {formatarAcaoAuditoria(l.acao)}
-                        </Badge>
+                        <Badge tone="teal">{formatarAcaoAuditoria(l.acao)}</Badge>
                       </td>
                       <td className="px-3 py-2 text-slate-700">{l.detalhe}</td>
                     </tr>

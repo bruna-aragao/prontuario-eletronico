@@ -108,20 +108,15 @@ export const PainelChamadaPage: React.FC = () => {
     <HeartbeatLoader label="Carregando..." sublabel="Sincronizando fila e painel de chamada" />
   ) : (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-b-4 border-b-[#D4EE8B] bg-[#0D5C63] px-6 py-4 text-white shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#08474D] text-[#D4EE8B]">
-            <i className="bi bi-megaphone-fill text-lg" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold sm:text-2xl">+saúde · Painel de Chamada</h1>
-            <p className="text-xs text-teal-100">Atendimento Ambulatorial · Classificação de Risco</p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-[#08474D] px-6 py-4 text-white">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">+saúde · Painel de Chamada</h1>
+          <p className="text-xs text-teal-100/90">Atendimento Ambulatorial · Classificação de Risco</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="hidden sm:block text-right pr-3 border-r border-white/15">
-            <p className="font-mono text-lg font-bold leading-none text-[#D4EE8B]">
+            <p className="clinical-num font-mono text-lg font-semibold leading-none text-[#D4EE8B]">
               {agora.toLocaleTimeString('pt-BR')}
             </p>
             <p className="mt-0.5 text-[11px] text-teal-100">
@@ -145,9 +140,8 @@ export const PainelChamadaPage: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Destaque principal */}
-        <div className="lg:col-span-7 flex flex-col justify-between rounded-xl border-2 border-[#0D5C63]/30 bg-white p-8 shadow-sm">
-          <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#0D5C63]">
-            <i className="bi bi-broadcast text-sm" aria-hidden="true" />
+        <div className="lg:col-span-7 flex flex-col justify-between rounded-lg border-2 border-[#0D5C63]/30 bg-white p-8">
+          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#0D5C63]">
             Chamada Atual
           </span>
 
@@ -157,11 +151,11 @@ export const PainelChamadaPage: React.FC = () => {
               className="animate-fadeInUp my-8 space-y-4"
             >
               <ManchesterBadge prioridade={painel.ultimaChamada.prioridade} />
-              <h2 className="text-4xl font-extrabold tracking-tight text-[#08474D] sm:text-5xl">
+              <h2 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
                 {painel.ultimaChamada.nomeExibicao}
               </h2>
-              <div className="animate-softHighlight rounded-2xl border border-[#0D5C63]/20 bg-[#D4EE8B]/40 p-5">
-                <p className="text-xs font-semibold uppercase text-[#08474D]">Local de Atendimento</p>
+              <div className="animate-softHighlight rounded-lg border border-[#0D5C63]/20 bg-[#E6F2F3] p-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#08474D]">Local de Atendimento</p>
                 <p className="mt-1 text-2xl font-bold text-[#08474D]">
                   {painel.ultimaChamada.salaConsultorio || 'Consultório Principal'}
                 </p>
@@ -171,31 +165,29 @@ export const PainelChamadaPage: React.FC = () => {
                   </p>
                 )}
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="clinical-num text-xs text-slate-400">
                 Chamado em {formatarDataHora(painel.ultimaChamada.chamadoEm)} · {painel.ultimaChamada.quantidadeChamadas}ª chamada
               </p>
             </div>
           ) : (
             <div className="my-16 text-center text-slate-400">
-              <i className="bi bi-clock-history mb-2 block text-3xl" aria-hidden="true" />
               <p className="text-lg font-medium">Aguardando próxima chamada da recepção ou consultório.</p>
             </div>
           )}
 
           <div>
-            <h3 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <i className="bi bi-clock-history" aria-hidden="true" />
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Últimas Chamadas
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {painel.chamadasRecentes.slice(1, 5).map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-xl border border-slate-200 bg-slate-50 p-3 ${
+                  className={`rounded-md border border-slate-200 bg-slate-50 p-3 ${
                     MANCHESTER_META[item.prioridade].borderClass
                   }`}
                 >
-                  <p className="font-bold text-slate-800">{item.nomeExibicao}</p>
+                  <p className="font-semibold text-slate-800">{item.nomeExibicao}</p>
                   <p className="text-xs text-slate-600">{item.salaConsultorio || 'Consultório'}</p>
                 </div>
               ))}
@@ -204,9 +196,8 @@ export const PainelChamadaPage: React.FC = () => {
         </div>
 
         {/* Fila em espera */}
-        <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#08474D]">
-            <i className="bi bi-people-fill text-base" aria-hidden="true" />
+        <div className="lg:col-span-5 rounded-lg border border-slate-200 bg-white p-6">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-800">
             Próximos Pacientes na Fila ({painel.filaEspera.length})
           </h3>
           {painel.filaEspera.length === 0 ? (
@@ -216,12 +207,12 @@ export const PainelChamadaPage: React.FC = () => {
               {painel.filaEspera.map((item) => (
                 <div
                   key={item.id}
-                  className={`flex items-center justify-between rounded-xl border border-slate-200 p-3.5 ${
+                  className={`flex items-center justify-between rounded-md border border-slate-200 p-3.5 ${
                     MANCHESTER_META[item.prioridade].borderClass
                   }`}
                 >
                   <div>
-                    <p className="font-bold text-slate-800">{item.nomeExibicao}</p>
+                    <p className="font-semibold text-slate-800">{item.nomeExibicao}</p>
                     <p className="text-xs text-slate-500">
                       {item.medicoNome ? `${item.medicoNome} · ` : ''}
                       {item.salaConsultorio || 'Triagem'}
@@ -239,7 +230,7 @@ export const PainelChamadaPage: React.FC = () => {
 
   if (modoTv) {
     return (
-      <div className="min-h-screen bg-[#F4F7F6] p-4 sm:p-8 text-slate-800">
+      <div className="min-h-screen bg-[#F6F8F8] p-4 sm:p-8 text-slate-800">
         <div className="mx-auto max-w-7xl">{conteudo}</div>
       </div>
     );

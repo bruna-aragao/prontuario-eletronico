@@ -74,7 +74,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`max-h-[90vh] w-full ${maxWidth} flex flex-col overflow-hidden rounded-2xl bg-[#0D5C63] shadow-2xl ring-1 ring-black/15 ${
+        className={`max-h-[90vh] w-full ${maxWidth} flex flex-col overflow-hidden rounded-lg bg-[#0D5C63] shadow-2xl ring-1 ring-black/15 ${
           isClosing ? 'animate-scaleOut' : 'animate-modalScaleIn'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -88,7 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               type="button"
               onClick={handleRequestClose}
-              className="rounded-lg p-1.5 text-teal-100 hover:bg-white/10 hover:text-white"
+              className="rounded-md p-1.5 text-teal-100 hover:bg-white/10 hover:text-white"
               aria-label="Fechar janela"
             >
               <X className="h-5 w-5" />
@@ -96,7 +96,7 @@ export const Modal: React.FC<ModalProps> = ({
           )}
         </div>
 
-        <div className="overflow-y-auto rounded-b-2xl bg-white p-6 text-slate-800">{children}</div>
+        <div className="overflow-y-auto rounded-b-lg bg-white p-6 text-slate-800">{children}</div>
       </div>
     </div>,
     document.body,

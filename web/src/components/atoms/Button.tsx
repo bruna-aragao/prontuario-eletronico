@@ -10,11 +10,12 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: 'bg-[#0D5C63] text-white hover:bg-[#08474D] shadow-sm',
-  secondary: 'bg-white text-[#0D5C63] border border-[#0D5C63]/30 hover:bg-[#E6F2F3]',
-  lime: 'bg-[#D4EE8B] text-[#08474D] font-semibold hover:bg-[#c6e66d] shadow-sm',
-  danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
-  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100',
+  primary: 'bg-[#0D5C63] text-white hover:bg-[#08474D] border border-transparent',
+  secondary:
+    'bg-white text-slate-700 border border-slate-300 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900',
+  lime: 'bg-[#D4EE8B] text-[#08474D] font-semibold hover:bg-[#c6e66d] border border-[#b5d65c]',
+  danger: 'bg-red-600 text-white hover:bg-red-700 border border-transparent',
+  ghost: 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900',
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
@@ -38,7 +39,7 @@ export const Button: React.FC<ButtonProps> = ({
 }) => (
   <button
     disabled={disabled || loading}
-    className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 active:scale-[0.97] disabled:active:scale-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/40 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+    className={`inline-flex items-center justify-center gap-2 rounded-md font-medium transition-all duration-150 active:scale-[0.97] disabled:active:scale-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/40 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
     {...rest}
   >
     {loading && (

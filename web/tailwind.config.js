@@ -14,11 +14,12 @@ export default {
           soft: '#F0F9D8',
         },
         surface: {
-          bg: '#F4F7F6',
+          bg: '#F6F8F8',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       keyframes: {
         ecgSweep: {

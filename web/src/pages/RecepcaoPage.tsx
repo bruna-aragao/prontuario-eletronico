@@ -296,22 +296,24 @@ export const RecepcaoPage: React.FC = () => {
 
   return (
     <AppShell>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#08474D]">Central da Recepção & Pré-Triagem</h1>
-          <p className="text-sm text-slate-500">
-            Cadastros completos padrão SUS, acolhimento Manchester, painel de voz e agenda por médico
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            Central da Recepção & Pré-Triagem
+          </h1>
+          <p className="mt-1 text-xs text-slate-500">
+            Cadastros padrão SUS, acolhimento Manchester, painel de voz e agenda por médico
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/painel-chamada">
-            <Button variant="lime" size="sm">
+            <Button variant="secondary" size="sm">
               <MonitorPlay className="h-4 w-4" />
               Abrir Painel de Chamada
             </Button>
           </Link>
           <Button
-            variant="secondary"
+            variant="primary"
             size="sm"
             onClick={() => {
               setPacEdicao(null);
@@ -325,13 +327,13 @@ export const RecepcaoPage: React.FC = () => {
       </div>
 
       {erro && (
-        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           <span>{erro}</span>
           <button type="button" onClick={() => setErro(null)} className="tap-feedback font-bold">✕</button>
         </div>
       )}
       {sucesso && (
-        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
           <span>{sucesso}</span>
           <button type="button" onClick={() => setSucesso(null)} className="tap-feedback font-bold">✕</button>
         </div>
@@ -342,27 +344,26 @@ export const RecepcaoPage: React.FC = () => {
         <HeartbeatLoader label="Carregando..." sublabel="Buscando cadastros, fila de triagem e agenda" />
       ) : (
         <>
-          <div className="mb-5 flex flex-wrap gap-2" role="tablist">
+          <div className="mb-5 flex flex-wrap gap-6 border-b border-slate-200" role="tablist">
             {(
               [
-                ['PACIENTES', `Pacientes Cadastrados (${pacientes.length})`, 'bi-people-fill'],
-                ['TRIAGEM', `Pré-Triagem & Fila (${triagens.filter((t) => t.status === 'AGUARDANDO' || t.status === 'CHAMADO').length})`, 'bi-clipboard2-pulse'],
-                ['AGENDA', `Agenda & Filtros (${agenda.length})`, 'bi-calendar2-week'],
+                ['PACIENTES', `Pacientes Cadastrados (${pacientes.length})`],
+                ['TRIAGEM', `Pré-Triagem & Fila (${triagens.filter((t) => t.status === 'AGUARDANDO' || t.status === 'CHAMADO').length})`],
+                ['AGENDA', `Agenda & Filtros (${agenda.length})`],
               ] as const
-            ).map(([key, label, icone]) => (
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 role="tab"
                 aria-selected={aba === key}
                 onClick={() => setAba(key)}
-                className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                className={`border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                   aba === key
-                    ? 'bg-[#0D5C63] text-white shadow-sm'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-[#0D5C63] text-[#0D5C63]'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <i className={`bi ${icone}`} aria-hidden="true" />
                 {label}
               </button>
             ))}
@@ -370,7 +371,7 @@ export const RecepcaoPage: React.FC = () => {
 
       {/* ABA PACIENTES */}
       {aba === 'PACIENTES' && (
-        <div key="aba-pacientes" className="animate-tabEnter rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div key="aba-pacientes" className="animate-tabEnter rounded-lg border border-slate-200 bg-white p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <form onSubmit={handleBuscarPacientes} className="flex flex-1 gap-2 min-w-[260px]">
               <div className="relative flex-1">
@@ -379,7 +380,7 @@ export const RecepcaoPage: React.FC = () => {
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   placeholder="Buscar por nome, nome social, CPF, CNS ou telefone..."
-                  className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2 text-sm"
+                  className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm"
                 />
               </div>
               <Button type="submit" variant="secondary">Filtrar</Button>
@@ -393,14 +394,14 @@ export const RecepcaoPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                  <th className="px-3 py-2.5 font-semibold">Paciente</th>
-                  <th className="px-3 py-2.5 font-semibold">Nasc. / Idade</th>
-                  <th className="px-3 py-2.5 font-semibold">CPF / CNS</th>
-                  <th className="px-3 py-2.5 font-semibold">Contato / Município</th>
-                  <th className="px-3 py-2.5 font-semibold">Alergias</th>
-                  <th className="px-3 py-2.5 font-semibold">Acesso Web</th>
-                  <th className="px-3 py-2.5 font-semibold text-right">Ações</th>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                  <th className="px-3 py-2.5 font-medium">Paciente</th>
+                  <th className="px-3 py-2.5 font-medium">Nasc. / Idade</th>
+                  <th className="px-3 py-2.5 font-medium">CPF / CNS</th>
+                  <th className="px-3 py-2.5 font-medium">Contato / Município</th>
+                  <th className="px-3 py-2.5 font-medium">Alergias</th>
+                  <th className="px-3 py-2.5 font-medium">Acesso Web</th>
+                  <th className="px-3 py-2.5 text-right font-medium">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -504,9 +505,9 @@ export const RecepcaoPage: React.FC = () => {
         <div key="aba-triagem" className="animate-tabEnter grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleRegistrarTriagem}
-            className="lg:col-span-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="lg:col-span-5 space-y-3 rounded-lg border border-slate-200 bg-white p-5"
           >
-            <h2 className="text-base font-bold text-[#08474D]">Nova Pré-Triagem (Manchester)</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Nova Pré-Triagem (Manchester)</h2>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700">Paciente *</label>
               <select
@@ -636,24 +637,23 @@ export const RecepcaoPage: React.FC = () => {
             <Button type="submit" className="w-full">Inserir na Fila de Atendimento</Button>
           </form>
 
-          <div className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#08474D]">Fila Ordenada por Risco</h2>
-              <Link to="/painel-chamada" className="text-xs font-semibold text-[#0D5C63] hover:underline">
+          <div className="lg:col-span-7 space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 className="text-sm font-semibold text-slate-900">Fila Ordenada por Risco</h2>
+              <Link to="/painel-chamada" className="text-xs font-medium text-[#0D5C63] hover:underline">
                 Abrir Painel de Chamada →
               </Link>
             </div>
             <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
               {triagens.map((t) => (
-                <div key={t.id} className="rounded-xl border border-slate-200 p-3.5 hover:bg-slate-50">
+                <div key={t.id} className="rounded-md border border-slate-200 p-3.5 hover:bg-slate-50">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <ManchesterBadge prioridade={t.prioridade} />
-                        <span className="font-bold text-slate-800">{t.nomeSocial || t.pacienteNome}</span>
+                        <span className="font-semibold text-slate-900">{t.nomeSocial || t.pacienteNome}</span>
                         <Badge tone="slate">{formatarStatusTriagem(t.status)}</Badge>
-                        <span className="text-[11px] font-semibold text-[#0D5C63]">
-                          <i className="bi bi-clock mr-1" aria-hidden="true" />
+                        <span className="clinical-num font-mono text-[11px] font-medium text-slate-500">
                           {formatarTempoEspera(t.criadoEm)}
                         </span>
                       </div>
@@ -695,7 +695,7 @@ export const RecepcaoPage: React.FC = () => {
         <div key="aba-agenda" className="animate-tabEnter space-y-5">
           <form
             onSubmit={handleCriarAgendamento}
-            className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-6"
+            className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-6"
           >
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-slate-700">Paciente *</label>
@@ -777,7 +777,7 @@ export const RecepcaoPage: React.FC = () => {
           </form>
 
           {/* Filtros */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-lg border border-slate-200 bg-white p-5">
             <div className="mb-4 flex flex-wrap items-end gap-2.5">
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-600">Médico</label>
@@ -853,19 +853,19 @@ export const RecepcaoPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                    <th className="px-3 py-2 font-semibold">Data / Hora</th>
-                    <th className="px-3 py-2 font-semibold">Paciente</th>
-                    <th className="px-3 py-2 font-semibold">Tipo / Descrição</th>
-                    <th className="px-3 py-2 font-semibold">Médico / Especialidade</th>
-                    <th className="px-3 py-2 font-semibold">Status</th>
-                    <th className="px-3 py-2 font-semibold text-right">Ações</th>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th className="px-3 py-2 font-medium">Data / Hora</th>
+                    <th className="px-3 py-2 font-medium">Paciente</th>
+                    <th className="px-3 py-2 font-medium">Tipo / Descrição</th>
+                    <th className="px-3 py-2 font-medium">Médico / Especialidade</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 text-right font-medium">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {agenda.map((a) => (
                     <tr key={a.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-2.5 font-medium">{formatarDataHora(a.dataHora)}</td>
+                      <td className="clinical-num px-3 py-2.5 font-medium">{formatarDataHora(a.dataHora)}</td>
                       <td className="px-3 py-2.5 font-semibold text-slate-800">{a.pacienteNome}</td>
                       <td className="px-3 py-2.5">
                         <Badge tone={a.tipo === 'CONSULTA' ? 'teal' : 'sky'}>{formatarTipoAgendamento(a.tipo)}</Badge>{' '}
@@ -889,7 +889,7 @@ export const RecepcaoPage: React.FC = () => {
                           <>
                             <Button
                               size="sm"
-                              variant="lime"
+                              variant="primary"
                               onClick={() => {
                                 setTriPacId(a.pacienteId);
                                 if (a.medicoLogin) setTriMedico(a.medicoLogin);
@@ -898,7 +898,6 @@ export const RecepcaoPage: React.FC = () => {
                               }}
                               title="Enviar paciente agendado para pré-triagem"
                             >
-                              <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
                               Check-in
                             </Button>
                             <Button

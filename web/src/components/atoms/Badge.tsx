@@ -17,7 +17,7 @@ export const Badge: React.FC<{
     slate: 'bg-slate-100 text-slate-700 border border-slate-200',
   };
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium tracking-tight ${tones[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -26,7 +26,7 @@ export const Badge: React.FC<{
 export const ManchesterBadge: React.FC<{ prioridade: PrioridadeManchester }> = ({ prioridade }) => {
   const meta = MANCHESTER_META[prioridade];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${meta.badgeClass}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-semibold tracking-tight ${meta.badgeClass}`}>
       {prioridade} · {meta.nome}
     </span>
   );

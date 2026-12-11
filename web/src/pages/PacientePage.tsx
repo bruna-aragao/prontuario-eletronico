@@ -152,17 +152,16 @@ export const PacientePage: React.FC = () => {
           {/* Topo modular padrão portal de saúde (Cartão Digital + Próximo Compromisso) */}
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Cartão Digital do Paciente */}
-            <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="lg:col-span-7 rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0D5C63]">
-                    <i className="bi bi-person-vcard-fill text-sm" aria-hidden="true" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     Cartão Digital do Paciente
                   </span>
-                  <h1 className="mt-1 text-2xl font-bold text-[#08474D]">
-                    Olá, {paciente?.nomeSocial || paciente?.nome || user.nomeExibicao || user.login}
+                  <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+                    {paciente?.nomeSocial || paciente?.nome || user.nomeExibicao || user.login}
                   </h1>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="clinical-num mt-0.5 text-xs text-slate-500">
                     Prontuário #{user.pacienteId ?? '—'} · Nasc.: {formatarData(paciente?.dataNascimento)} (
                     {calcularIdade(paciente?.dataNascimento) ?? '—'} anos)
                   </p>
@@ -179,7 +178,7 @@ export const PacientePage: React.FC = () => {
                     {ocultarDados ? 'Mostrar dados' : 'Ocultar dados'}
                   </Button>
                   <Button
-                    variant="lime"
+                    variant="primary"
                     size="sm"
                     disabled={!paciente}
                     onClick={() => {
@@ -196,51 +195,48 @@ export const PacientePage: React.FC = () => {
               </div>
 
               <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="rounded-xl bg-slate-50 p-3 text-xs">
-                  <span className="font-semibold text-slate-500">Cartão SUS (CNS):</span>{' '}
-                  <strong className="font-mono text-slate-800">{mascara(paciente?.cns)}</strong>
+                <div className="rounded-md border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+                  <span className="font-medium text-slate-500">Cartão SUS (CNS):</span>{' '}
+                  <strong className="clinical-num font-mono text-slate-900">{mascara(paciente?.cns)}</strong>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-xs">
-                  <span className="font-semibold text-slate-500">Tipo Sanguíneo:</span>{' '}
-                  <strong className="text-[#08474D]">{mascara(paciente?.tipoSanguineo)}</strong>
+                <div className="rounded-md border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+                  <span className="font-medium text-slate-500">Tipo Sanguíneo:</span>{' '}
+                  <strong className="text-slate-900">{mascara(paciente?.tipoSanguineo)}</strong>
                 </div>
-                <div className="rounded-xl bg-red-50/70 p-3 text-xs text-red-800">
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <i className="bi bi-shield-exclamation" aria-hidden="true" /> Alergias:
-                  </span>{' '}
+                <div className="rounded-md border border-red-200/70 bg-red-50/60 p-3 text-xs text-red-900">
+                  <span className="font-semibold">Alergias:</span>{' '}
                   {mascara(paciente?.alergias, 'Nenhuma informada')}
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3 text-xs">
-                  <span className="font-semibold text-slate-500">Comorbidades:</span>{' '}
+                <div className="rounded-md border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+                  <span className="font-medium text-slate-500">Comorbidades:</span>{' '}
                   {mascara(paciente?.comorbidades, 'Nenhuma registrada')}
                 </div>
               </div>
             </div>
 
             {/* Card Próximo Compromisso */}
-            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-[#0D5C63]/20 bg-gradient-to-br from-[#08474D] to-[#0D5C63] p-6 text-white shadow-sm">
+            <div className="lg:col-span-5 flex flex-col justify-between rounded-lg border border-slate-200 border-t-[3px] border-t-[#0D5C63] bg-white p-5">
               <div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#D4EE8B]">
-                  <i className="bi bi-calendar2-check text-sm" aria-hidden="true" />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#0D5C63]">
                   Próximo Compromisso
                 </span>
                 {proximoCompromisso ? (
-                  <div className="mt-3 space-y-1.5">
-                    <p className="text-lg font-bold leading-snug">{proximoCompromisso.descricao}</p>
-                    <p className="text-xs text-teal-100">
-                      <i className="bi bi-clock mr-1" aria-hidden="true" />
+                  <div className="mt-2.5 space-y-1.5">
+                    <p className="text-base font-semibold leading-snug text-slate-900">{proximoCompromisso.descricao}</p>
+                    <p className="clinical-num text-xs text-slate-600">
+                      <i className="bi bi-clock mr-1.5 text-slate-400" aria-hidden="true" />
                       {formatarDataHora(proximoCompromisso.dataHora)}
                     </p>
-                    <p className="text-xs text-teal-100">
-                      <i className="bi bi-person-badge mr-1" aria-hidden="true" />
+                    <p className="text-xs text-slate-600">
+                      <i className="bi bi-person-badge mr-1.5 text-slate-400" aria-hidden="true" />
                       {proximoCompromisso.medicoNome || 'Equipe Clínica'}
                       {proximoCompromisso.especialidade ? ` · ${proximoCompromisso.especialidade}` : ''}
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-3">
-                    <p className="text-base font-semibold">Nenhuma consulta pendente</p>
-                    <p className="mt-1 text-xs text-teal-100">
+                  <div className="mt-2.5">
+                    <p className="text-base font-semibold text-slate-900">Nenhuma consulta pendente</p>
+                    <p className="mt-1 text-xs text-slate-500">
                       Agende consultas médicas ou exames laboratoriais diretamente pelo portal.
                     </p>
                   </div>
@@ -248,7 +244,7 @@ export const PacientePage: React.FC = () => {
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button variant="lime" size="sm" onClick={() => setAba('AGENDA')}>
+                <Button variant="primary" size="sm" onClick={() => setAba('AGENDA')}>
                   <CalendarPlus className="h-4 w-4" />
                   {proximoCompromisso ? 'Gerenciar Agenda' : 'Agendar Agora'}
                 </Button>
@@ -260,30 +256,29 @@ export const PacientePage: React.FC = () => {
             </div>
           </div>
 
-          {erro && <div className="animate-popIn mb-4 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{erro}</div>}
-          {sucesso && <div className="animate-popIn mb-4 rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{sucesso}</div>}
+          {erro && <div className="animate-popIn mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">{erro}</div>}
+          {sucesso && <div className="animate-popIn mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{sucesso}</div>}
 
-          <div className="mb-5 flex flex-wrap gap-2" role="tablist">
+          <div className="mb-5 flex flex-wrap gap-6 border-b border-slate-200" role="tablist">
             {(
               [
-                ['HISTORICO', `Receitas, Exames & Consultas (${historico.length})`, 'bi-journal-medical'],
-                ['SINAIS', `Meus Sinais Vitais & IMC (${sinais.length})`, 'bi-heart-pulse'],
-                ['AGENDA', `Meus Agendamentos (${agenda.length})`, 'bi-calendar2-week'],
+                ['HISTORICO', `Receitas, Exames & Consultas (${historico.length})`],
+                ['SINAIS', `Meus Sinais Vitais & IMC (${sinais.length})`],
+                ['AGENDA', `Meus Agendamentos (${agenda.length})`],
               ] as const
-            ).map(([k, lbl, icone]) => (
+            ).map(([k, lbl]) => (
               <button
                 key={k}
                 type="button"
                 role="tab"
                 aria-selected={aba === k}
                 onClick={() => setAba(k)}
-                className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                className={`border-b-2 pb-2.5 text-xs font-semibold transition-colors ${
                   aba === k
-                    ? 'bg-[#0D5C63] text-white shadow-sm'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'border-[#0D5C63] text-[#0D5C63]'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <i className={`bi ${icone}`} aria-hidden="true" />
                 {lbl}
               </button>
             ))}
@@ -305,9 +300,9 @@ export const PacientePage: React.FC = () => {
                     key={chave}
                     type="button"
                     onClick={() => setFiltroTipo(chave)}
-                    className={`tap-feedback inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                    className={`tap-feedback inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium ${
                       filtroTipo === chave
-                        ? 'bg-[#D4EE8B] text-[#08474D] shadow-sm'
+                        ? 'bg-[#0D5C63] text-white'
                         : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -318,13 +313,12 @@ export const PacientePage: React.FC = () => {
               </div>
 
               {historicoFiltrado.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-                  <i className="bi bi-folder2-open mb-2 block text-3xl text-slate-300" aria-hidden="true" />
+                <div className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
                   Nenhum registro encontrado para este filtro.
                 </div>
               ) : (
                 historicoFiltrado.map((r) => (
-                  <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div key={r.id} className="rounded-lg border border-slate-200 bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge tone={r.tipo === 'EXAME' ? 'sky' : r.tipo === 'RECEITA' ? 'lime' : 'teal'}>
@@ -399,31 +393,31 @@ export const PacientePage: React.FC = () => {
                 />
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="py-2">Data / Hora</th>
-                      <th className="py-2">FC</th>
-                      <th className="py-2">SpO₂</th>
-                      <th className="py-2">Temp.</th>
-                      <th className="py-2">Pressão</th>
-                      <th className="py-2">IMC</th>
+                    <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                      <th className="py-2 font-medium">Data / Hora</th>
+                      <th className="py-2 font-medium">FC</th>
+                      <th className="py-2 font-medium">SpO₂</th>
+                      <th className="py-2 font-medium">Temp.</th>
+                      <th className="py-2 font-medium">Pressão</th>
+                      <th className="py-2 font-medium">IMC</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="clinical-num divide-y divide-slate-100">
                     {sinais.map((s) => (
                       <tr key={s.id}>
                         <td className="py-2">{formatarDataHora(s.medidoEm)}</td>
-                        <td className="py-2">{s.frequenciaCardiaca ?? '—'} bpm</td>
-                        <td className="py-2">{s.saturacaoO2 ?? '—'}%</td>
-                        <td className="py-2">{s.temperaturaC ?? '—'} °C</td>
-                        <td className="py-2">
+                        <td className="py-2 font-mono">{s.frequenciaCardiaca ?? '—'} bpm</td>
+                        <td className="py-2 font-mono">{s.saturacaoO2 ?? '—'}%</td>
+                        <td className="py-2 font-mono">{s.temperaturaC ?? '—'} °C</td>
+                        <td className="py-2 font-mono">
                           {s.pressaoSistolica && s.pressaoDiastolica
                             ? `${s.pressaoSistolica}/${s.pressaoDiastolica} mmHg`
                             : '—'}
                         </td>
-                        <td className="py-2 font-semibold">{s.imc ?? '—'}</td>
+                        <td className="py-2 font-mono font-semibold">{s.imc ?? '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -436,10 +430,10 @@ export const PacientePage: React.FC = () => {
             <div key="pac-agenda" className="animate-tabEnter grid grid-cols-1 gap-6 lg:grid-cols-12">
               <form
                 onSubmit={handleAgendar}
-                className="lg:col-span-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="lg:col-span-5 space-y-3 rounded-lg border border-slate-200 bg-white p-5"
               >
-                <h3 className="flex items-center gap-2 text-base font-bold text-[#08474D]">
-                  <CalendarPlus className="h-4 w-4" />
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <CalendarPlus className="h-4 w-4 text-slate-500" />
                   Agendar Consulta ou Exame
                 </h3>
                 <div>
@@ -505,9 +499,9 @@ export const PacientePage: React.FC = () => {
                       key={chave}
                       type="button"
                       onClick={() => setFiltroAgenda(chave)}
-                      className={`tap-feedback rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                      className={`tap-feedback rounded-md px-3 py-1.5 text-xs font-medium ${
                         filtroAgenda === chave
-                          ? 'bg-[#D4EE8B] text-[#08474D] shadow-sm'
+                          ? 'bg-[#0D5C63] text-white'
                           : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                       }`}
                     >
@@ -517,12 +511,12 @@ export const PacientePage: React.FC = () => {
                 </div>
 
                 {agendaFiltrada.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+                  <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
                     Nenhum agendamento encontrado nesta categoria.
                   </div>
                 ) : (
                   agendaFiltrada.map((a) => (
-                    <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div key={a.id} className="rounded-lg border border-slate-200 bg-white p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">

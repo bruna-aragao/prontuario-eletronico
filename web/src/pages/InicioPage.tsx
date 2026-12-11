@@ -84,26 +84,23 @@ export const InicioPage: React.FC = () => {
 
   return (
     <AppShell>
-      {/* Cabeçalho com saudação e atalhos de 1 clique por perfil */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      {/* Cabeçalho operacional direto com atalhos por perfil */}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0D5C63]">
-            <i className="bi bi-calendar3 mr-1.5" aria-hidden="true" />
-            {dataHojeFormatada}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-[#08474D]">
-            Olá, {user.nomeExibicao || user.login}
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+            {isMedico ? 'Painel Clínico' : 'Resumo do Dia'}
           </h1>
-          <p className="text-sm text-slate-500">
-            Visão geral do dia · {user.especialidade || formatarPerfil(user.perfil)}
+          <p className="mt-1 text-xs text-slate-500 capitalize">
+            {user.nomeExibicao || user.login} · {user.especialidade || formatarPerfil(user.perfil)} ·{' '}
+            {dataHojeFormatada}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {isRecepcaoOuAdmin && (
             <>
-              <Button size="sm" variant="lime" onClick={() => navigate('/recepcao?acao=novo-paciente')}>
-                <i className="bi bi-person-plus-fill" aria-hidden="true" />
+              <Button size="sm" variant="primary" onClick={() => navigate('/recepcao?acao=novo-paciente')}>
+                <i className="bi bi-person-plus" aria-hidden="true" />
                 Novo Paciente
               </Button>
               <Button size="sm" variant="secondary" onClick={() => navigate('/recepcao?aba=TRIAGEM')}>
@@ -117,14 +114,14 @@ export const InicioPage: React.FC = () => {
             </>
           )}
           {isMedico && (
-            <Button size="sm" variant="lime" onClick={() => navigate('/medico')}>
-              <i className="bi bi-heart-pulse-fill" aria-hidden="true" />
+            <Button size="sm" variant="primary" onClick={() => navigate('/medico')}>
+              <i className="bi bi-heart-pulse" aria-hidden="true" />
               Abrir Consultório
             </Button>
           )}
           <Link to="/painel-chamada">
-            <Button size="sm" variant="primary">
-              <i className="bi bi-megaphone-fill" aria-hidden="true" />
+            <Button size="sm" variant="secondary">
+              <i className="bi bi-display" aria-hidden="true" />
               Painel de Chamada
             </Button>
           </Link>
@@ -132,7 +129,7 @@ export const InicioPage: React.FC = () => {
       </div>
 
       {erro && (
-        <div className="animate-popIn mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+        <div className="animate-popIn mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
           {erro}
         </div>
       )}
@@ -141,55 +138,48 @@ export const InicioPage: React.FC = () => {
         <HeartbeatLoader label="Carregando..." sublabel="Consolidando agenda e métricas do dia" />
       ) : (
         <div className="space-y-6">
-          {/* Faixa de Métricas do Dia */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {/* Painel Horizontal Unificado de Indicadores */}
+          <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6">
             {[
               {
                 label: 'Consultas Hoje',
                 valor: resumo.consultasHoje,
-                icone: 'bi-calendar2-event-fill',
-                cor: 'border-l-[#0D5C63]',
+                corValor: 'text-slate-900',
               },
               {
                 label: 'Na Fila Agora',
                 valor: resumo.pacientesNaFila,
-                icone: 'bi-people-fill',
-                cor: 'border-l-amber-500',
+                corValor: resumo.pacientesNaFila > 0 ? 'text-amber-700' : 'text-slate-900',
               },
               {
                 label: 'Concluídas Hoje',
                 valor: resumo.concluidasHoje,
-                icone: 'bi-check-circle-fill',
-                cor: 'border-l-emerald-600',
+                corValor: 'text-emerald-700',
               },
               {
                 label: 'Cancelamentos',
                 valor: resumo.canceladasTotal,
-                icone: 'bi-x-circle-fill',
-                cor: 'border-l-rose-500',
+                corValor: 'text-slate-900',
               },
               {
                 label: isMedico || user.perfil === 'ADMIN' ? 'Alertas Clínicos' : 'Próx. 7 Dias',
                 valor: isMedico || user.perfil === 'ADMIN' ? resumo.alertasAtivos : resumo.proximosSeteDias.length,
-                icone: isMedico || user.perfil === 'ADMIN' ? 'bi-exclamation-triangle-fill' : 'bi-calendar-week',
-                cor: 'border-l-red-500',
+                corValor:
+                  (isMedico || user.perfil === 'ADMIN') && resumo.alertasAtivos > 0
+                    ? 'text-red-700'
+                    : 'text-slate-900',
               },
               {
                 label: 'Pacientes Cadastrados',
                 valor: resumo.totalPacientes,
-                icone: 'bi-person-vcard-fill',
-                cor: 'border-l-sky-600',
+                corValor: 'text-slate-900',
               },
             ].map((kpi) => (
-              <div
-                key={kpi.label}
-                className={`rounded-xl border border-slate-200 border-l-4 ${kpi.cor} bg-white p-4 shadow-sm`}
-              >
-                <div className="flex items-center justify-between text-slate-500">
-                  <span className="text-[11px] font-semibold uppercase">{kpi.label}</span>
-                  <i className={`bi ${kpi.icone} text-sm text-[#0D5C63]`} aria-hidden="true" />
-                </div>
-                <p className="mt-1.5 text-2xl font-extrabold text-[#08474D]">{kpi.valor}</p>
+              <div key={kpi.label} className="px-4 py-3.5">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{kpi.label}</p>
+                <p className={`clinical-num mt-1 font-mono text-2xl font-semibold ${kpi.corValor}`}>
+                  {kpi.valor}
+                </p>
               </div>
             ))}
           </div>
@@ -198,13 +188,10 @@ export const InicioPage: React.FC = () => {
             {/* Coluna Principal: Consultas do Dia + Gráficos */}
             <div className="lg:col-span-8 space-y-6">
               {/* Agenda do Dia / Próximos 7 dias */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-lg border border-slate-200 bg-white p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div>
-                    <h2 className="flex items-center gap-2 text-base font-bold text-[#08474D]">
-                      <i className="bi bi-calendar2-check text-[#0D5C63]" aria-hidden="true" />
-                      Agenda e Consultas
-                    </h2>
+                    <h2 className="text-sm font-semibold text-slate-900">Agenda e Consultas</h2>
                     <p className="text-xs text-slate-500">
                       {abaAgenda === 'HOJE'
                         ? 'Atendimentos previstos para a data de hoje'
@@ -212,15 +199,15 @@ export const InicioPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1" role="tablist">
+                  <div className="flex gap-1 rounded-md border border-slate-200 bg-slate-50 p-0.5" role="tablist">
                     <button
                       type="button"
                       role="tab"
                       aria-selected={abaAgenda === 'HOJE'}
                       onClick={() => setAbaAgenda('HOJE')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      className={`rounded px-3 py-1 text-xs font-medium ${
                         abaAgenda === 'HOJE'
-                          ? 'bg-[#0D5C63] text-white shadow-sm'
+                          ? 'bg-white font-semibold text-[#0D5C63] shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -231,9 +218,9 @@ export const InicioPage: React.FC = () => {
                       role="tab"
                       aria-selected={abaAgenda === 'SEMANA'}
                       onClick={() => setAbaAgenda('SEMANA')}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      className={`rounded px-3 py-1 text-xs font-medium ${
                         abaAgenda === 'SEMANA'
-                          ? 'bg-[#0D5C63] text-white shadow-sm'
+                          ? 'bg-white font-semibold text-[#0D5C63] shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
@@ -243,8 +230,7 @@ export const InicioPage: React.FC = () => {
                 </div>
 
                 {listaAgenda.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10 text-center text-xs text-slate-500">
-                    <i className="bi bi-calendar-x mb-2 block text-2xl text-slate-300" aria-hidden="true" />
+                  <div className="rounded-md border border-dashed border-slate-200 bg-slate-50/70 py-10 text-center text-xs text-slate-500">
                     Nenhuma consulta ou exame registrado para este período.
                   </div>
                 ) : (
@@ -255,14 +241,14 @@ export const InicioPage: React.FC = () => {
                         className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                       >
                         <div className="flex items-start gap-3">
-                          <div className="rounded-xl bg-[#E6F2F3] px-2.5 py-1.5 text-center text-[#08474D]">
-                            <p className="font-mono text-xs font-bold">
+                          <div className="clinical-num rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-center text-slate-800">
+                            <p className="font-mono text-xs font-semibold">
                               {new Date(item.dataHora).toLocaleTimeString('pt-BR', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}
                             </p>
-                            <p className="text-[10px] text-slate-500">
+                            <p className="font-mono text-[10px] text-slate-500">
                               {new Date(item.dataHora).toLocaleDateString('pt-BR', {
                                 day: '2-digit',
                                 month: '2-digit',
@@ -271,7 +257,7 @@ export const InicioPage: React.FC = () => {
                           </div>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-slate-800">{item.pacienteNome}</span>
+                              <span className="text-sm font-semibold text-slate-900">{item.pacienteNome}</span>
                               <Badge tone={item.tipo === 'CONSULTA' ? 'teal' : 'sky'}>
                                 {formatarTipoAgendamento(item.tipo)}
                               </Badge>
@@ -302,17 +288,15 @@ export const InicioPage: React.FC = () => {
                               variant="secondary"
                               onClick={() => navigate(`/medico?pacienteId=${item.pacienteId}`)}
                             >
-                              <i className="bi bi-folder2-open" aria-hidden="true" />
                               Prontuário
                             </Button>
                           ) : (
                             item.status === 'AGENDADO' && (
                               <Button
                                 size="sm"
-                                variant="lime"
+                                variant="primary"
                                 onClick={() => navigate(`/recepcao?checkinPacienteId=${item.pacienteId}`)}
                               >
-                                <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
                                 Check-in
                               </Button>
                             )
@@ -327,11 +311,8 @@ export const InicioPage: React.FC = () => {
               {/* Gráficos Operacionais */}
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {/* Gráfico 1: Agenda Semanal */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-[#08474D]">
-                    <i className="bi bi-bar-chart-fill text-[#0D5C63]" aria-hidden="true" />
-                    Volume da Semana (7 dias)
-                  </h3>
+                <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h3 className="mb-1 text-sm font-semibold text-slate-900">Volume da Semana (7 dias)</h3>
                   <p className="mb-4 text-[11px] text-slate-500">Consultas e exames previstos por dia</p>
 
                   <div className="flex h-36 items-end justify-between gap-2 pt-2">
@@ -339,10 +320,12 @@ export const InicioPage: React.FC = () => {
                       const alturaPct = Math.max(8, Math.round((d.total / maxSemana) * 100));
                       return (
                         <div key={d.dataIso} className="flex flex-1 flex-col items-center gap-1.5">
-                          <span className="text-[11px] font-bold text-[#08474D]">{d.total}</span>
-                          <div className="flex h-24 w-full items-end justify-center rounded-lg bg-slate-100 p-1">
+                          <span className="clinical-num font-mono text-[11px] font-semibold text-slate-700">
+                            {d.total}
+                          </span>
+                          <div className="flex h-24 w-full items-end justify-center rounded bg-slate-100 p-1">
                             <div
-                              className="w-full rounded-md bg-[#0D5C63] transition-all duration-300"
+                              className="w-full rounded-sm bg-[#0D5C63] transition-all duration-300"
                               style={{ height: `${d.total === 0 ? 4 : alturaPct}%` }}
                               title={`${d.rotuloDia}: ${d.total} agendado(s), ${d.concluidas} concluído(s)`}
                             />
@@ -355,11 +338,8 @@ export const InicioPage: React.FC = () => {
                 </div>
 
                 {/* Gráfico 2: Fila por Classificação de Risco */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-[#08474D]">
-                    <i className="bi bi-activity text-[#0D5C63]" aria-hidden="true" />
-                    Fila por Risco (Manchester)
-                  </h3>
+                <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h3 className="mb-1 text-sm font-semibold text-slate-900">Fila por Risco (Manchester)</h3>
                   <p className="mb-4 text-[11px] text-slate-500">
                     {totalManchester} paciente(s) em atendimento ou espera
                   </p>
@@ -371,12 +351,12 @@ export const InicioPage: React.FC = () => {
                       return (
                         <div key={prio} className="space-y-1">
                           <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-slate-700">{MANCHESTER_META[prio].nome}</span>
-                            <span className="font-mono font-bold text-slate-600">{qtd}</span>
+                            <span className="font-medium text-slate-700">{MANCHESTER_META[prio].nome}</span>
+                            <span className="clinical-num font-mono font-semibold text-slate-600">{qtd}</span>
                           </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-1.5 w-full overflow-hidden rounded-sm bg-slate-100">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${COR_BARRA_MANCHESTER[prio]}`}
+                              className={`h-full rounded-sm transition-all duration-300 ${COR_BARRA_MANCHESTER[prio]}`}
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -391,15 +371,14 @@ export const InicioPage: React.FC = () => {
             {/* Coluna Lateral: Sala de Espera + Alertas / Aniversariantes */}
             <div className="lg:col-span-4 space-y-6">
               {/* Sala de Espera ao Vivo */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-[#08474D]">
-                    <i className="bi bi-hourglass-split text-[#0D5C63]" aria-hidden="true" />
+              <div className="rounded-lg border border-slate-200 bg-white p-5">
+                <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Sala de Espera ({resumo.filaEspera.length})
                   </h3>
                   <Link
                     to={isMedico ? '/medico' : '/recepcao?aba=TRIAGEM'}
-                    className="text-xs font-semibold text-[#0D5C63] hover:underline"
+                    className="text-xs font-medium text-[#0D5C63] hover:underline"
                   >
                     Gerenciar →
                   </Link>
@@ -414,19 +393,18 @@ export const InicioPage: React.FC = () => {
                     {resumo.filaEspera.slice(0, 5).map((t) => (
                       <div
                         key={t.id}
-                        className={`rounded-xl border border-slate-200 p-3 text-xs ${
+                        className={`rounded-md border border-slate-200 p-3 text-xs ${
                           MANCHESTER_META[t.prioridade].borderClass
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-800">{t.nomeSocial || t.pacienteNome}</span>
+                          <span className="font-semibold text-slate-900">{t.nomeSocial || t.pacienteNome}</span>
                           <ManchesterBadge prioridade={t.prioridade} />
                         </div>
                         <p className="mt-1 text-slate-600 line-clamp-1">{t.sintomas}</p>
                         <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
                           <span>{formatarStatusTriagem(t.status)}</span>
-                          <span className="font-semibold text-[#08474D]">
-                            <i className="bi bi-clock mr-1" aria-hidden="true" />
+                          <span className="clinical-num font-mono font-medium text-slate-700">
                             {formatarTempoEspera(t.criadoEm)}
                           </span>
                         </div>
@@ -438,9 +416,8 @@ export const InicioPage: React.FC = () => {
 
               {/* Alertas Clínicos Recentes (Médico e Admin) */}
               {(isMedico || user.perfil === 'ADMIN') && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#08474D]">
-                    <i className="bi bi-exclamation-diamond-fill text-red-600" aria-hidden="true" />
+                <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900">
                     Alertas Clínicos Recentes
                   </h3>
                   {resumo.alertasRecentes.length === 0 ? (
@@ -452,15 +429,15 @@ export const InicioPage: React.FC = () => {
                           key={a.id}
                           type="button"
                           onClick={() => navigate(`/medico?pacienteId=${a.pacienteId}`)}
-                          className="w-full rounded-xl border border-red-100 bg-red-50/40 p-3 text-left hover:bg-red-50"
+                          className="w-full rounded-md border border-red-200/80 bg-red-50/40 p-3 text-left hover:bg-red-50"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-slate-800">{a.pacienteNome}</span>
+                            <span className="text-xs font-semibold text-slate-900">{a.pacienteNome}</span>
                             <Badge tone={a.severidade === 'CRITICA' || a.severidade === 'ALTA' ? 'red' : 'amber'}>
                               {formatarSeveridade(a.severidade)}
                             </Badge>
                           </div>
-                          <p className="mt-1 text-[11px] font-semibold text-red-700">
+                          <p className="mt-1 text-[11px] font-medium text-red-700">
                             {formatarRegraAlerta(a.regra)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-slate-600 line-clamp-2">{a.justificativa}</p>
@@ -473,9 +450,8 @@ export const InicioPage: React.FC = () => {
 
               {/* Aniversariantes do Mês (Recepção e Admin) */}
               {isRecepcaoOuAdmin && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[#08474D]">
-                    <i className="bi bi-cake2-fill text-[#0D5C63]" aria-hidden="true" />
+                <div className="rounded-lg border border-slate-200 bg-white p-5">
+                  <h3 className="mb-3 border-b border-slate-100 pb-2.5 text-sm font-semibold text-slate-900">
                     Aniversariantes do Mês
                   </h3>
                   {resumo.aniversariantesMes.length === 0 ? (
@@ -486,8 +462,8 @@ export const InicioPage: React.FC = () => {
                     <ul className="divide-y divide-slate-100 text-xs">
                       {resumo.aniversariantesMes.map((aniv) => (
                         <li key={aniv.id} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
-                          <span className="font-semibold text-slate-800">{aniv.nome}</span>
-                          <span className="rounded-full bg-[#E6F2F3] px-2 py-0.5 font-semibold text-[#08474D]">
+                          <span className="font-medium text-slate-800">{aniv.nome}</span>
+                          <span className="clinical-num rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
                             Dia {String(aniv.dia).padStart(2, '0')} · {aniv.idade} anos
                           </span>
                         </li>
@@ -500,7 +476,7 @@ export const InicioPage: React.FC = () => {
           </div>
 
           <div className="flex justify-end text-[11px] text-slate-400">
-            <span>Atualizado em {formatarDataHora(new Date().toISOString())}</span>
+            <span className="clinical-num">Atualizado em {formatarDataHora(new Date().toISOString())}</span>
           </div>
         </div>
       )}

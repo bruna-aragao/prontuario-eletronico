@@ -190,7 +190,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <AuthLayout>
-      <div className="animate-fadeInUp w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl sm:p-8">
+      <div className="animate-fadeInUp w-full max-w-md rounded-lg border border-slate-200/80 bg-white p-7 shadow-xl sm:p-8">
         {/* Marca tipográfica +saúde */}
         <div className="mb-6 border-b border-slate-100 pb-5">
           <div className="flex items-center gap-1.5">
@@ -212,7 +212,7 @@ export const LoginPage: React.FC = () => {
           <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Tipo de acesso
           </span>
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5" role="tablist">
+          <div className="grid grid-cols-2 gap-1.5 rounded-md border border-slate-200 bg-slate-50 p-1" role="tablist">
             {PORTAIS_ACESSO.map((item) => {
               const ativo = tipoAcesso === item.tipo;
               return (
@@ -222,21 +222,17 @@ export const LoginPage: React.FC = () => {
                   role="tab"
                   aria-selected={ativo}
                   onClick={() => selecionarPortal(item.tipo)}
-                  className={`tap-feedback flex flex-col items-start rounded-lg px-3 py-2.5 text-left ${
+                  className={`tap-feedback flex flex-col items-start rounded px-3 py-2 text-left transition-colors ${
                     ativo
-                      ? 'bg-[#0D5C63] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                      ? 'border border-slate-200 bg-white text-[#08474D] shadow-sm'
+                      : 'border border-transparent text-slate-600 hover:bg-white/60 hover:text-slate-900'
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-semibold">
+                  <span className={`flex items-center gap-1.5 text-xs font-semibold ${ativo ? 'text-[#0D5C63]' : ''}`}>
                     {item.icon}
                     {item.titulo}
                   </span>
-                  <span
-                    className={`mt-0.5 text-[10px] ${
-                      ativo ? 'text-teal-100' : 'text-slate-400'
-                    }`}
-                  >
+                  <span className="mt-0.5 text-[10px] text-slate-500">
                     {item.subtitulo}
                   </span>
                 </button>
