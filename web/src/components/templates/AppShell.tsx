@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ClipboardList,
-  LogOut,
   MonitorPlay,
   Shield,
   Stethoscope,
@@ -11,26 +10,40 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { NotificationBell } from '../molecules/NotificationBell';
 import { PerfilSecurityModal } from '../organisms/PerfilSecurityModal';
-import { iniciaisNome } from '../../utils/formatters';
-
-const ROTULO_PERFIL: Record<string, string> = {
-  ADMIN: 'Administração',
-  RECEPCAO: 'Recepção',
-  MEDICO: 'Corpo Clínico',
-  PACIENTE: 'Paciente',
-};
+import { formatarPerfil, iniciaisNome } from '../../utils/formatters';
 
 /**
  * Moldura principal das páginas autenticadas do sistema +saúde.
- * Segue o padrão limpo de prontuários clínicos modernos: barra branca em linha única
- * com marca tipográfica sem caixa artificial, navegação com indicador inferior ativo
- * e identificação do profissional agrupada à direita.
+ * Mantém o lado esquerdo limpo com a marca +saúde e links por perfil,
+ * e organiza o lado direito com sino minimalista + menu unificado de conta e saída.
  */
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  const [menuContaOpen, setMenuContaOpen] = useState(false);
   const [perfilOpen, setPerfilOpen] = useState(false);
+  const [perfilAba, setPerfilAba] = useState<'PERFIL' | 'SENHA'>('PERFIL');
+  const menuContaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuContaOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuContaRef.current && !menuContaRef.current.contains(e.target as Node)) {
+        setMenuContaOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuContaOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuContaOpen]);
 
   if (!user) return null;
 
@@ -60,8 +73,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const subtituloPerfil =
     user.especialidade || user.registroProfissional
       ? [user.especialidade, user.registroProfissional].filter(Boolean).join(' · ')
-      : ROTULO_PERFIL[user.perfil] || user.perfil;
+      : formatarPerfil(user.perfil);
   const rotaInicial = navItems[0]?.to ?? '/';
+
+  const abrirModalConta = (aba: 'PERFIL' | 'SENHA') => {
+    setMenuContaOpen(false);
+    setPerfilAba(aba);
+    setPerfilOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-[#F4F7F6] text-slate-800">
@@ -70,11 +89,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       <header className="no-print sticky top-0 z-20 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Lado esquerdo mantido intacto */}
           <div className="flex items-center gap-5">
-            {/* Marca tipográfica limpa sem ícone aprisionado em caixa */}
             <Link
               to={rotaInicial}
-              className="tap-feedback flex h-14 items-center gap-1 text-slate-900 hover:opacity-85"
+              className="nav-interactive tap-feedback flex h-14 items-center gap-1 text-slate-900 hover:opacity-85"
               title="Início — +saúde"
             >
               <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0" aria-hidden="true">
@@ -93,7 +112,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`tap-feedback relative inline-flex h-14 items-center gap-1.5 px-3 text-[13px] ${
+                    className={`nav-interactive tap-feedback relative inline-flex h-14 items-center gap-1.5 px-3 text-[13px] ${
                       ativo
                         ? 'font-semibold text-[#0D5C63]'
                         : 'font-medium text-slate-600 hover:text-slate-900'
@@ -110,40 +129,98 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </nav>
           </div>
 
-          <div className="flex h-14 items-center gap-2.5">
-            <NotificationBell />
+          {/* Novo lado direito inspirado em SaaS clínicos modernos: sino minimalista + dropdown unificado de perfil */}
+          <div className="flex h-14 items-center gap-2">
+            <NotificationBell onBeforeOpen={() => setMenuContaOpen(false)} />
 
-            <button
-              type="button"
-              onClick={() => setPerfilOpen(true)}
-              className="tap-feedback flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-left hover:border-slate-300 hover:bg-slate-100"
-              title="Abrir dados da minha conta e senha"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C63] text-[11px] font-bold text-white">
-                {iniciaisNome(nomeUsuario)}
-              </span>
-              <span className="hidden sm:block leading-tight">
-                <span className="block max-w-[160px] truncate text-xs font-semibold text-slate-800">
-                  {nomeUsuario}
-                </span>
-                <span className="block max-w-[160px] truncate text-[10px] text-slate-500">
-                  {subtituloPerfil}
-                </span>
-              </span>
-            </button>
+            <div className="hidden h-5 w-px bg-slate-200 sm:block" />
 
-            <button
-              type="button"
-              onClick={() => {
-                logout();
-                navigate('/login');
-              }}
-              className="tap-feedback inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-              title="Encerrar sessão"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sair</span>
-            </button>
+            <div className="relative" ref={menuContaRef}>
+              <button
+                type="button"
+                onClick={() => setMenuContaOpen((v) => !v)}
+                aria-expanded={menuContaOpen}
+                aria-label="Menu da conta"
+                className={`flex items-center gap-2.5 rounded-full sm:rounded-xl px-1.5 py-1 hover:bg-slate-100 ${
+                  menuContaOpen ? 'bg-slate-100' : ''
+                }`}
+              >
+                <div className="relative shrink-0">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D5C63] text-[11px] font-bold text-white ring-2 ring-[#0D5C63]/15">
+                    {iniciaisNome(nomeUsuario)}
+                  </span>
+                  <span
+                    className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                    title="Sessão ativa"
+                  />
+                </div>
+                <span className="hidden sm:block text-left leading-tight">
+                  <span className="block max-w-[155px] truncate text-xs font-semibold text-slate-800">
+                    {nomeUsuario}
+                  </span>
+                  <span className="block max-w-[155px] truncate text-[10px] font-medium text-slate-500">
+                    {subtituloPerfil}
+                  </span>
+                </span>
+                <i
+                  className={`bi bi-chevron-down hidden sm:inline-block text-[11px] text-slate-400 transition-transform duration-150 ${
+                    menuContaOpen ? 'rotate-180 text-[#0D5C63]' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {menuContaOpen && (
+                <div className="animate-dropdownOpen absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-2xl bg-white py-1.5 shadow-2xl ring-1 ring-slate-900/10">
+                  <div className="border-b border-slate-100 px-4 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs font-bold text-slate-900">{nomeUsuario}</p>
+                      <span className="shrink-0 rounded-full bg-[#E6F2F3] px-2 py-0.5 text-[10px] font-semibold text-[#08474D]">
+                        {formatarPerfil(user.perfil)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">@{user.login}</p>
+                    {user.email && (
+                      <p className="mt-0.5 truncate text-[11px] text-slate-400">{user.email}</p>
+                    )}
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => abrirModalConta('PERFIL')}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0D5C63]"
+                    >
+                      <i className="bi bi-person-vcard text-sm text-slate-400" aria-hidden="true" />
+                      Meus Dados Cadastrais
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => abrirModalConta('SENHA')}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-[#0D5C63]"
+                    >
+                      <i className="bi bi-shield-lock text-sm text-slate-400" aria-hidden="true" />
+                      Segurança e Senha
+                    </button>
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuContaOpen(false);
+                        logout();
+                        navigate('/login');
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50"
+                    >
+                      <i className="bi bi-box-arrow-right text-sm text-red-500" aria-hidden="true" />
+                      Sair da conta
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -155,7 +232,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <Link
                 key={item.to}
                 to={item.to}
-                className={`tap-feedback inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${
+                className={`nav-interactive tap-feedback inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${
                   ativo
                     ? 'bg-[#E6F2F3] font-semibold text-[#08474D]'
                     : 'font-medium text-slate-600 hover:bg-slate-100'
@@ -173,7 +250,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         {children}
       </main>
 
-      <PerfilSecurityModal open={perfilOpen} onClose={() => setPerfilOpen(false)} />
+      <PerfilSecurityModal
+        open={perfilOpen}
+        onClose={() => setPerfilOpen(false)}
+        initialTab={perfilAba}
+      />
     </div>
   );
 };

@@ -59,6 +59,7 @@ public class TrocaSenhaFilter extends OncePerRequestFilter {
         String metodo = req.getMethod();
         return ("GET".equalsIgnoreCase(metodo) && "/me".equals(uri))
                 || ("PUT".equalsIgnoreCase(metodo) && "/me/senha".equals(uri))
+                || ("POST".equalsIgnoreCase(metodo) && "/me/aceitar-lgpd".equals(uri))
                 || uri.startsWith("/auth/")
                 || "/error".equals(uri);
     }

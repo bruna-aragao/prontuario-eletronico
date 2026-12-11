@@ -9,11 +9,14 @@ import { PainelChamadaPage } from './pages/PainelChamadaPage';
 import { MedicoPage } from './pages/MedicoPage';
 import { PacientePage } from './pages/PacientePage';
 import { AdminPage } from './pages/AdminPage';
+import { HeartbeatLoader } from './components/molecules/HeartbeatLoader';
+import { TermoLgpdModal } from './components/organisms/TermoLgpdModal';
 
 /**
  * Componente de proteção de rotas.
  * Redireciona para /login se não houver sessão ativa, para /trocar-senha se o usuário
- * ainda estiver usando senha provisória, ou para sua página inicial se o perfil não tiver permissão.
+ * ainda estiver usando senha provisória, exibe o termo LGPD no primeiro acesso do paciente
+ * ou direciona para a página inicial caso o perfil não possua permissão.
  */
 const ProtectedRoute: React.FC<{
   perfisPermitidos?: PerfilUsuario[];
@@ -21,14 +24,13 @@ const ProtectedRoute: React.FC<{
 }> = ({ perfisPermitidos, children }) => {
   const { user, loading } = useAuth();
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F4F7F6] text-sm font-medium text-[#0D5C63]">
-        Carregando sessão segura...
-      </div>
-    );
+    return <HeartbeatLoader fullScreen label="Carregando..." sublabel="Validando sessão segura +saúde" />;
   }
   if (!user) return <Navigate to="/login" replace />;
   if (user.precisaTrocarSenha) return <Navigate to="/trocar-senha" replace />;
+  if (user.perfil === 'PACIENTE' && !user.termoLgpdAceito) {
+    return <TermoLgpdModal />;
+  }
   if (perfisPermitidos && !perfisPermitidos.includes(user.perfil)) {
     return <Navigate to={rotaInicialPerfil(user.perfil)} replace />;
   }
@@ -37,7 +39,9 @@ const ProtectedRoute: React.FC<{
 
 const HomeRedirect: React.FC = () => {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) {
+    return <HeartbeatLoader fullScreen label="Carregando..." sublabel="Conectando ao sistema +saúde" />;
+  }
   if (!user) return <Navigate to="/login" replace />;
   if (user.precisaTrocarSenha) return <Navigate to="/trocar-senha" replace />;
   return <Navigate to={rotaInicialPerfil(user.perfil)} replace />;

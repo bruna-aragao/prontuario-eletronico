@@ -275,4 +275,23 @@ class WebRecursosApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuario.perfil").value("PACIENTE"));
     }
+
+    @Test
+    void pacienteAceitaTermoLgpdNoPrimeiroAcessoERegistraAuditoria() throws Exception {
+        // Antes do aceite, /me retorna termoLgpdAceito = false
+        mvc.perform(get("/me").with(httpBasic("felipe", SENHA_INICIAL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.termoLgpdAceito").value(false));
+
+        // Paciente registra o aceite formal via POST /me/aceitar-lgpd
+        mvc.perform(post("/me/aceitar-lgpd").with(httpBasic("felipe", SENHA_INICIAL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.termoLgpdAceito").value(true))
+                .andExpect(jsonPath("$.termoLgpdAceitoEm").isNotEmpty());
+
+        // Auditoria do administrador deve conter o evento ACEITE_TERMO_LGPD
+        mvc.perform(get("/admin/auditoria").with(httpBasic("admin", SENHA_INICIAL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].acao", hasItem("ACEITE_TERMO_LGPD")));
+    }
 }

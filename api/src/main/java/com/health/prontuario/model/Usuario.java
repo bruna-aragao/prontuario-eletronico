@@ -1,6 +1,7 @@
 package com.health.prontuario.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.util.regex.Pattern;
 
 /**
@@ -50,6 +51,14 @@ public class Usuario {
 
     @Column(nullable = false)
     private boolean ativo = true;
+
+    /** Indica se o usuário já aceitou formalmente o Termo de Privacidade (LGPD) no portal. */
+    @Column
+    private Boolean termoLgpdAceito = false;
+
+    /** Data e hora em que o aceite do Termo de Privacidade (LGPD) foi registrado. */
+    @Column
+    private Instant termoLgpdAceitoEm;
 
     protected Usuario() { }
 
@@ -118,6 +127,14 @@ public class Usuario {
     public String getCpf() { return cpf; }
     public boolean isPrecisaTrocarSenha() { return precisaTrocarSenha; }
     public boolean isAtivo() { return ativo; }
+    public boolean isTermoLgpdAceito() { return Boolean.TRUE.equals(termoLgpdAceito); }
+    public Instant getTermoLgpdAceitoEm() { return termoLgpdAceitoEm; }
+
+    /** Registra o aceite dos termos de privacidade da LGPD no primeiro acesso do titular. */
+    public void registrarAceiteLgpd(Instant instante) {
+        this.termoLgpdAceito = true;
+        this.termoLgpdAceitoEm = instante;
+    }
 
     @Override
     public String toString() { return "Usuario{login=" + login + ", perfil=" + perfil + "}"; }

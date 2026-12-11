@@ -132,6 +132,11 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  aceitarTermoLgpd: () =>
+    request<MeResponse>('/me/aceitar-lgpd', {
+      method: 'POST',
+    }),
+
   alterarSenha: (senhaAtual: string, novaSenha: string) =>
     request<void>('/me/senha', {
       method: 'PUT',

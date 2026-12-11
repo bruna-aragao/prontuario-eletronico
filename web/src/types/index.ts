@@ -22,6 +22,8 @@ export interface MeResponse {
   comorbidades: string | null;
   contatoEmergencia: string | null;
   endereco: string | null;
+  termoLgpdAceito: boolean;
+  termoLgpdAceitoEm: string | null;
 }
 
 export interface LoginResponse {

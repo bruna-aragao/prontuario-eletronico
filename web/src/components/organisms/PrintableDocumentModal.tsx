@@ -3,7 +3,7 @@ import { Printer } from 'lucide-react';
 import { Modal } from '../molecules/Modal';
 import { Button } from '../atoms/Button';
 import type { MeResponse, PacienteResponse, RegistroResponse, SinalHistoricoResponse } from '../../types';
-import { calcularIdade, formatarData, formatarDataHora } from '../../utils/formatters';
+import { calcularIdade, formatarData, formatarDataHora, formatarPerfil, formatarTipoRegistro } from '../../utils/formatters';
 
 export type TipoDocumentoImpresso = 'RECEITA' | 'ATESTADO' | 'RELATORIO_CLINICO' | 'RELATORIO_UNIDADE';
 
@@ -263,7 +263,7 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
                 <div className="space-y-2 text-xs">
                   {registros.slice(0, 8).map((r) => (
                     <div key={r.id} className="rounded border border-slate-200 p-2">
-                      <span className="font-bold text-[#0D5C63]">[{r.tipo}]</span>{' '}
+                      <span className="font-bold text-[#0D5C63]">[{formatarTipoRegistro(r.tipo)}]</span>{' '}
                       <strong>{r.titulo}</strong> — {r.detalhe} ({formatarDataHora(r.criadoEm)})
                     </div>
                   ))}
@@ -288,7 +288,7 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
           <div className="mx-auto mb-1 w-64 border-b border-slate-400" />
           <p className="font-semibold text-slate-800">{profissional.nomeExibicao || profissional.login}</p>
           <p>
-            {profissional.especialidade || profissional.perfil}
+            {profissional.especialidade || formatarPerfil(profissional.perfil)}
             {profissional.registroProfissional ? ` · ${profissional.registroProfissional}` : ''}
           </p>
         </div>

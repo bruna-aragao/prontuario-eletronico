@@ -65,6 +65,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/me").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/me").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/me/senha").authenticated()
+                .requestMatchers(HttpMethod.POST, "/me/aceitar-lgpd").authenticated()
                 .requestMatchers(HttpMethod.GET, "/medicos").authenticated()
                 .requestMatchers("/notificacoes", "/notificacoes/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/usuarios").hasAnyRole("RECEPCAO", "ADMIN")

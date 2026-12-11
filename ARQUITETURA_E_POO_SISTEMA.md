@@ -161,10 +161,10 @@ prontuario-eletronico/
 ### 4.2 Frontend Web (`web/src/` — Atomic Design)
 
 * **Átomos (`components/atoms/`):** `Button.tsx` (com feedback tátil ao clique), `Badge.tsx` (`Badge` e `ManchesterBadge`), `PasswordStrengthMeter.tsx`.
-* **Moléculas (`components/molecules/`):** `Modal.tsx`, `NotificationBell.tsx`, `SparklineChart.tsx`.
-* **Organismos (`components/organisms/`):** `PacienteSusModal.tsx` (3 abas SUS + ViaCEP), `PerfilSecurityModal.tsx` (dados, senha e esqueci senha interno), `PrintableDocumentModal.tsx` (receita, atestado, relatório clínico e gerencial com `@media print`).
-* **Templates (`components/templates/`):** `AppShell.tsx` (navbar institucional limpo `+saúde` com navegação por perfil e sino) e `AuthLayout.tsx` (fundo verde-petróleo com animação contínua de batimento cardíaco ECG).
-* **Páginas (`pages/`):** `LoginPage.tsx` (seletor exclusivo `Paciente` | `Funcionário` com bloqueio cruzado), `TrocarSenhaPage.tsx`, `RecepcaoPage.tsx`, `PainelChamadaPage.tsx` (Web Speech API `pt-BR` + Web Audio API), `MedicoPage.tsx` (fila isolada, aba `Dados do Paciente` e alerta de alergia cruzada via `alergias.ts`), `PacientePage.tsx`, `AdminPage.tsx`.
+* **Moléculas (`components/molecules/`):** `Modal.tsx` (sem bordas esbranquiçadas e com animações `modalScaleIn`/`scaleOut`), `HeartbeatLoader.tsx` (tela e bloco de carregamento com batimento cardíaco ECG), `NotificationBell.tsx`, `SparklineChart.tsx`.
+* **Organismos (`components/organisms/`):** `PacienteSusModal.tsx` (3 abas SUS + ViaCEP), `PerfilSecurityModal.tsx` (dados, senha, esqueci senha interno e selo LGPD), `TermoLgpdModal.tsx` (consentimento obrigatório no 1º acesso do paciente), `PrintableDocumentModal.tsx` (receita, atestado, relatório clínico e gerencial com `@media print`).
+* **Templates (`components/templates/`):** `AppShell.tsx` (navbar institucional limpo `+saúde` com menu unificado de conta à direita) e `AuthLayout.tsx` (fundo verde-petróleo com animação contínua de batimento cardíaco ECG).
+* **Páginas (`pages/`):** `LoginPage.tsx` (seletor exclusivo `Paciente` | `Funcionário` com bloqueio cruzado e confirmação de senha), `TrocarSenhaPage.tsx`, `RecepcaoPage.tsx`, `PainelChamadaPage.tsx` (navbar mantido + Modo TV + Web Speech API `pt-BR`), `MedicoPage.tsx` (fila isolada, busca rápida, aba `Dados do Paciente`, resumo de sinais e alerta de alergia cruzada via `alergias.ts`), `PacientePage.tsx` (cartão digital, ocultar dados sensíveis, próximo compromisso e filtros), `AdminPage.tsx`.
 
 ### 4.3 Cliente Desktop (`desktop/src/main/java/com/health/prontuario/`)
 

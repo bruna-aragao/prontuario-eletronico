@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -8,10 +9,13 @@ interface ModalProps {
   onClose: () => void;
   children: React.ReactNode;
   maxWidth?: string;
+  hideClose?: boolean;
 }
 
 /**
- * Janela modal acessível com fechamento via tecla Escape e animação suave de entrada.
+ * Janela modal acessível para todo o sistema +saúde.
+ * O contêiner externo recebe a mesma cor escura do cabeçalho (#0D5C63) e nenhuma borda branca,
+ * evitando o halo esbranquiçado nos cantos arredondados superiores sobre fundos escuros ou claros.
  */
 export const Modal: React.FC<ModalProps> = ({
   open,
@@ -20,44 +24,81 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   children,
   maxWidth = 'max-w-2xl',
+  hideClose = false,
 }) => {
+  const [isClosing, setIsClosing] = useState(false);
+
+  const handleRequestClose = useCallback(() => {
+    if (hideClose || isClosing) return;
+    setIsClosing(true);
+    window.setTimeout(() => {
+      setIsClosing(false);
+      onClose();
+    }, 150);
+  }, [hideClose, isClosing, onClose]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setIsClosing(false);
+      return;
+    }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !hideClose) {
+        handleRequestClose();
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, hideClose, handleRequestClose]);
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className={`no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 ${
+        isClosing ? 'animate-fadeOut' : 'animate-fadeIn'
+      }`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !hideClose) {
+          handleRequestClose();
+        }
       }}
     >
       <div
-        className={`animate-popIn max-h-[90vh] w-full ${maxWidth} flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl`}
+        className={`max-h-[90vh] w-full ${maxWidth} flex flex-col overflow-hidden rounded-2xl bg-[#0D5C63] shadow-2xl ring-1 ring-black/15 ${
+          isClosing ? 'animate-scaleOut' : 'animate-modalScaleIn'
+        }`}
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between border-b border-slate-100 bg-[#0D5C63] px-6 py-4 text-white">
-          <div>
-            <h3 className="text-lg font-semibold">{title}</h3>
+        <div className="flex items-start justify-between bg-[#0D5C63] px-6 py-4 text-white">
+          <div className="pr-4">
+            <h3 className="text-lg font-semibold leading-snug">{title}</h3>
             {subtitle && <p className="mt-0.5 text-xs text-teal-100">{subtitle}</p>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="tap-feedback rounded-lg p-1 text-teal-100 hover:bg-white/10 hover:text-white"
-            aria-label="Fechar janela"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          {!hideClose && (
+            <button
+              type="button"
+              onClick={handleRequestClose}
+              className="rounded-lg p-1.5 text-teal-100 hover:bg-white/10 hover:text-white"
+              aria-label="Fechar janela"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
-        <div className="overflow-y-auto p-6">{children}</div>
+
+        <div className="overflow-y-auto rounded-b-2xl bg-white p-6 text-slate-800">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

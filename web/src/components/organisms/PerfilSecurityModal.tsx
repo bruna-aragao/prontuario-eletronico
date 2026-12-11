@@ -5,21 +5,26 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Modal } from '../molecules/Modal';
 import { Button } from '../atoms/Button';
 import { PasswordStrengthMeter } from '../atoms/PasswordStrengthMeter';
-import { validarForcaSenha } from '../../utils/formatters';
+import { formatarDataHora, formatarPerfil, validarForcaSenha } from '../../utils/formatters';
 
 interface PerfilSecurityModalProps {
   open: boolean;
   onClose: () => void;
+  initialTab?: 'PERFIL' | 'SENHA' | 'RECUPERAR';
 }
 
 /**
- * Modal "Minha Conta" acessível pelo cabeçalho para todos os perfis.
- * Permite atualizar dados de contato/registro profissional, alterar a senha atual
+ * Modal "Minha Conta" acessível pelo menu do usuário no cabeçalho.
+ * Permite atualizar dados cadastrais, alterar a senha atual
  * ou solicitar recuperação de senha sem sair da sessão.
  */
-export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, onClose }) => {
+export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({
+  open,
+  onClose,
+  initialTab = 'PERFIL',
+}) => {
   const { user, refreshMe } = useAuth();
-  const [aba, setAba] = useState<'PERFIL' | 'SENHA' | 'RECUPERAR'>('PERFIL');
+  const [aba, setAba] = useState<'PERFIL' | 'SENHA' | 'RECUPERAR'>(initialTab);
 
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
@@ -35,6 +40,7 @@ export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, 
   const [dadoConfirma, setDadoConfirma] = useState('');
   const [codigo, setCodigo] = useState('');
   const [novaSenhaToken, setNovaSenhaToken] = useState('');
+  const [confirmaSenhaToken, setConfirmaSenhaToken] = useState('');
   const [codigoSolicitado, setCodigoSolicitado] = useState(false);
 
   const [msg, setMsg] = useState<string | null>(null);
@@ -43,16 +49,18 @@ export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, 
 
   React.useEffect(() => {
     if (user && open) {
+      setAba(initialTab);
       setNome(user.nomeExibicao ?? '');
       setEmail(user.email ?? '');
       setTelefone(user.telefone ?? '');
       setRegistroProf(user.registroProfissional ?? '');
       setContatoEmergencia(user.contatoEmergencia ?? '');
       setEndereco(user.endereco ?? '');
+      setConfirmaSenhaToken('');
       setMsg(null);
       setErro(null);
     }
-  }, [user, open]);
+  }, [user, open, initialTab]);
 
   if (!user) return null;
 
@@ -131,11 +139,16 @@ export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, 
       setErro(`Nova senha inválida: ${erros.join(', ')}.`);
       return;
     }
+    if (novaSenhaToken !== confirmaSenhaToken) {
+      setErro('As senhas digitadas não coincidem.');
+      return;
+    }
     setSalvando(true);
     try {
       const resp = await api.redefinirSenhaToken(user.login, codigo, novaSenhaToken);
       setCodigo('');
       setNovaSenhaToken('');
+      setConfirmaSenhaToken('');
       setMsg(resp.mensagem);
     } catch (err) {
       setErro(err instanceof ApiError ? err.message : 'Código inválido ou expirado.');
@@ -149,7 +162,7 @@ export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, 
       open={open}
       onClose={onClose}
       title="Meu Perfil e Segurança da Conta"
-      subtitle={`Usuário: ${user.login} (${user.perfil})`}
+      subtitle={`Usuário: ${user.login} (${formatarPerfil(user.perfil)})`}
       maxWidth="max-w-xl"
     >
       <div className="mb-4 flex gap-2 border-b border-slate-200 pb-3">
@@ -243,6 +256,15 @@ export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, 
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
+              {user.termoLgpdAceito && (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                  <i className="bi bi-shield-check text-sm" aria-hidden="true" />
+                  <span>
+                    Termo LGPD aceito{' '}
+                    {user.termoLgpdAceitoEm ? `em ${formatarDataHora(user.termoLgpdAceitoEm)}` : ''}
+                  </span>
+                </div>
+              )}
             </>
           )}
           <div className="flex justify-end pt-2">
@@ -334,6 +356,16 @@ export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, 
                 />
               </div>
               <PasswordStrengthMeter login={user.login} senha={novaSenhaToken} />
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Confirmar nova senha *</label>
+                <input
+                  type="password"
+                  required
+                  value={confirmaSenhaToken}
+                  onChange={(e) => setConfirmaSenhaToken(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
               <Button type="submit" loading={salvando}>Redefinir senha com código</Button>
             </form>
           )}

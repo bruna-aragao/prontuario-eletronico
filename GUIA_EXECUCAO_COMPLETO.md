@@ -64,6 +64,10 @@ Se preferir configurar o `.env` manualmente antes:
 
 Acesse a aplicação Web em **`http://localhost:3000`** (o Nginx faz proxy reverso automático de `/api/*` para o container da API).
 
+> **Sobre alterações no código e o Docker:**
+> * No modo **`./iniciar.sh docker`**, o frontend (`Nginx`) e a API (`JAR Spring Boot`) rodam compilados dentro de imagens Docker. Portanto, após alterar qualquer arquivo em `web/` ou `api/`, execute `docker compose up --build -d` para gerar uma nova imagem e publicar a alteração (os dados no volume `pgdata` do PostgreSQL são preservados).
+> * Durante o desenvolvimento contínuo com recarregamento instantâneo sem rebuild, pare os containers (`./iniciar.sh stop`) e rode `./iniciar.sh dev` (`http://localhost:5173`).
+
 ---
 
 ## 4. Contas Iniciais (Perfil `dev` / Primeira Execução)
@@ -81,18 +85,20 @@ A senha inicial padrão das contas abaixo é **`senha123`** (configurável por `
 
 ### Segurança e Fluxos Implementados
 * **Separação de Portais (`Paciente` vs `Funcionário`):** a tela de login possui apenas dois botões de acesso. Caso uma conta de funcionário tente entrar pela aba de paciente (ou um paciente pela aba de funcionário), o sistema bloqueia e orienta qual botão selecionar.
-* **Política de senha forte:** ao criar acessos novos, autocadastrar paciente ou alterar senha, o sistema exige mínimo de 8 caracteres com maiúscula, minúscula, número, símbolo e sem repetir o login.
+* **Aceite de Termos LGPD no 1º Acesso do Paciente:** ao entrar pela primeira vez no Portal do Paciente, é exibido o Termo de Uso e Privacidade (`POST /me/aceitar-lgpd`), com registro auditável de data e hora (`ACEITE_TERMO_LGPD`).
+* **Confirmação e Política de Senha Forte:** ao criar acessos novos, autocadastrar paciente ou alterar senha, o sistema exige confirmação idêntica e mínimo de 8 caracteres com maiúscula, minúscula, número, símbolo e sem repetir o login.
 * **Troca obrigatória no 1º acesso:** contas criadas pela Recepção ou Administrador são redirecionadas automaticamente para definição de nova senha pessoal antes de acessar o restante do sistema.
 * **Esqueci minha senha:** disponível na tela de login e dentro do modal **Minha Conta** (gera código temporário de 15 minutos validado por e-mail/CPF cadastrado).
-* **Dados Completos do Paciente para o Médico:** no consultório, o médico conta com a aba **Dados do Paciente** com identificação SUS, endereço, contatos, filiação e histórico clínico basal.
-* **Painel TV com Voz (`/painel-chamada`):** atualização automática em tempo real com campainha sonora (Web Audio API) e leitura por voz em português (Web Speech API).
+* **Dados Completos do Paciente para o Médico:** no consultório, o médico conta com a aba **Dados do Paciente** com identificação SUS, endereço, contatos, filiação e histórico clínico basal, além de busca rápida e resumo dos últimos sinais vitais.
+* **Portal do Paciente Padrão Saúde:** cartão digital com botão de ocultar/mostrar dados sensíveis, card de próximo compromisso, filtros por receitas/exames/consultas e gráfico de sinais vitais.
+* **Painel TV com Voz (`/painel-chamada`):** mantém o navbar superior visível (com alternância opcional para Modo TV), atualização automática em tempo real, campainha sonora (Web Audio API) e leitura por voz em português (Web Speech API).
 * **Documentos Imprimíveis / PDF:** receituários, atestados médicos, relatórios clínicos e relatórios gerenciais via `Imprimir / Salvar PDF`.
 
 ---
 
 ## 5. Executar Verificações e Testes Automatizados
 
-* **Backend API (54 testes) + Desktop (64 testes):**
+* **Backend API (55 testes) + Desktop (64 testes):**
   ```bash
   cd /Users/artur/Downloads/prontuario-eletronico
   ./mvnw test

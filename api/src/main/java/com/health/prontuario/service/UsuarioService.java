@@ -374,6 +374,26 @@ public class UsuarioService {
         }
     }
 
+    /**
+     * Registra o aceite formal do Termo de Uso e Política de Privacidade (LGPD)
+     * no primeiro acesso do paciente e grava o evento na trilha de auditoria.
+     */
+    @Transactional
+    public MeResponse aceitarTermoLgpd(String login) {
+        Usuario u = usuarios.findByLogin(Usuario.normalizar(login))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+        if (!u.isTermoLgpdAceito()) {
+            u.registrarAceiteLgpd(Instant.now());
+            usuarios.save(u);
+            auditoria.registrar(u.getLogin(), "ACEITE_TERMO_LGPD",
+                    "Titular registrou aceite do Termo de Uso e Política de Privacidade (LGPD)");
+        }
+        Paciente p = u.getPerfil() == PerfilUsuario.PACIENTE
+                ? pacientes.findByUsuario(u.getLogin()).orElse(null)
+                : null;
+        return montarMeResponse(u, p);
+    }
+
     private static MeResponse montarMeResponse(Usuario u, Paciente p) {
         return new MeResponse(
                 u.getLogin(),
@@ -389,6 +409,8 @@ public class UsuarioService {
                 p != null ? p.getAlergias() : null,
                 p != null ? p.getComorbidades() : null,
                 p != null ? p.getContatoEmergencia() : null,
-                p != null ? p.getEndereco() : null);
+                p != null ? p.getEndereco() : null,
+                u.isTermoLgpdAceito(),
+                u.getTermoLgpdAceitoEm());
     }
 }

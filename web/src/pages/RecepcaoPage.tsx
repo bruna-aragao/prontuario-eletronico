@@ -26,10 +26,20 @@ import { AppShell } from '../components/templates/AppShell';
 import { Button } from '../components/atoms/Button';
 import { Badge, ManchesterBadge } from '../components/atoms/Badge';
 import { Modal } from '../components/molecules/Modal';
+import { HeartbeatLoader } from '../components/molecules/HeartbeatLoader';
 import { PasswordStrengthMeter } from '../components/atoms/PasswordStrengthMeter';
 import { PacienteSusModal } from '../components/organisms/PacienteSusModal';
 import { PrintableDocumentModal } from '../components/organisms/PrintableDocumentModal';
-import { calcularIdade, formatarData, formatarDataHora, iniciaisNome, validarForcaSenha } from '../utils/formatters';
+import {
+  calcularIdade,
+  formatarData,
+  formatarDataHora,
+  formatarStatusAgendamento,
+  formatarStatusTriagem,
+  formatarTipoAgendamento,
+  iniciaisNome,
+  validarForcaSenha,
+} from '../utils/formatters';
 
 /**
  * Painel da Recepção e Pré-Triagem (+saúde).
@@ -52,6 +62,9 @@ export const RecepcaoPage: React.FC = () => {
   const [acessoPaciente, setAcessoPaciente] = useState<PacienteResponse | null>(null);
   const [acessoLogin, setAcessoLogin] = useState('');
   const [acessoSenha, setAcessoSenha] = useState('');
+  const [acessoConfirmaSenha, setAcessoConfirmaSenha] = useState('');
+  const [acessoErro, setAcessoErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
 
   // Importação CSV
   const [csvOpen, setCsvOpen] = useState(false);
@@ -111,7 +124,9 @@ export const RecepcaoPage: React.FC = () => {
   }, [filtroMed, filtroEsp, filtroDataIni, filtroDataFim, filtroStatus, filtroTipo]);
 
   useEffect(() => {
-    void Promise.all([carregarPacientes(), carregarTriagens(), carregarAgenda()]);
+    void Promise.all([carregarPacientes(), carregarTriagens(), carregarAgenda()]).finally(() =>
+      setCarregando(false),
+    );
   }, [carregarPacientes, carregarTriagens, carregarAgenda]);
 
   const handleBuscarPacientes = async (e: React.FormEvent) => {
@@ -122,10 +137,15 @@ export const RecepcaoPage: React.FC = () => {
   const handleCriarAcesso = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!acessoPaciente) return;
+    setAcessoErro(null);
     setErro(null);
     const erros = validarForcaSenha(acessoLogin, acessoSenha);
     if (erros.length > 0) {
-      setErro(`Senha fora dos requisitos: ${erros.join(', ')}.`);
+      setAcessoErro(`Senha fora dos requisitos: ${erros.join(', ')}.`);
+      return;
+    }
+    if (acessoSenha !== acessoConfirmaSenha) {
+      setAcessoErro('As senhas digitadas não coincidem. Confira os campos.');
       return;
     }
     try {
@@ -136,9 +156,10 @@ export const RecepcaoPage: React.FC = () => {
       setAcessoPaciente(null);
       setAcessoLogin('');
       setAcessoSenha('');
+      setAcessoConfirmaSenha('');
       await carregarPacientes(busca);
     } catch (err) {
-      setErro(err instanceof ApiError ? err.message : 'Erro ao criar acesso.');
+      setAcessoErro(err instanceof ApiError ? err.message : 'Erro ao criar acesso.');
     }
   };
 
@@ -298,28 +319,35 @@ export const RecepcaoPage: React.FC = () => {
       )}
 
       {/* Tabs */}
-      <div className="mb-5 flex flex-wrap gap-2">
-        {(
-          [
-            ['PACIENTES', `Pacientes Cadastrados (${pacientes.length})`],
-            ['TRIAGEM', `Pré-Triagem & Fila (${triagens.filter((t) => t.status === 'AGUARDANDO' || t.status === 'CHAMADO').length})`],
-            ['AGENDA', `Agenda & Filtros (${agenda.length})`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setAba(key)}
-            className={`tap-feedback rounded-xl px-4 py-2 text-xs font-bold ${
-              aba === key
-                ? 'bg-[#0D5C63] text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {carregando ? (
+        <HeartbeatLoader label="Carregando..." sublabel="Buscando cadastros, fila de triagem e agenda" />
+      ) : (
+        <>
+          <div className="mb-5 flex flex-wrap gap-2" role="tablist">
+            {(
+              [
+                ['PACIENTES', `Pacientes Cadastrados (${pacientes.length})`, 'bi-people-fill'],
+                ['TRIAGEM', `Pré-Triagem & Fila (${triagens.filter((t) => t.status === 'AGUARDANDO' || t.status === 'CHAMADO').length})`, 'bi-clipboard2-pulse'],
+                ['AGENDA', `Agenda & Filtros (${agenda.length})`, 'bi-calendar2-week'],
+              ] as const
+            ).map(([key, label, icone]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={aba === key}
+                onClick={() => setAba(key)}
+                className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                  aba === key
+                    ? 'bg-[#0D5C63] text-white shadow-sm'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <i className={`bi ${icone}`} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
 
       {/* ABA PACIENTES */}
       {aba === 'PACIENTES' && (
@@ -604,7 +632,7 @@ export const RecepcaoPage: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         <ManchesterBadge prioridade={t.prioridade} />
                         <span className="font-bold text-slate-800">{t.nomeSocial || t.pacienteNome}</span>
-                        <Badge tone="slate">{t.status}</Badge>
+                        <Badge tone="slate">{formatarStatusTriagem(t.status)}</Badge>
                       </div>
                       <p className="mt-1 text-xs text-slate-600">{t.sintomas}</p>
                       <p className="mt-1 text-[11px] text-slate-500">
@@ -817,7 +845,7 @@ export const RecepcaoPage: React.FC = () => {
                       <td className="px-3 py-2.5 font-medium">{formatarDataHora(a.dataHora)}</td>
                       <td className="px-3 py-2.5 font-semibold text-slate-800">{a.pacienteNome}</td>
                       <td className="px-3 py-2.5">
-                        <Badge tone={a.tipo === 'CONSULTA' ? 'teal' : 'sky'}>{a.tipo}</Badge>{' '}
+                        <Badge tone={a.tipo === 'CONSULTA' ? 'teal' : 'sky'}>{formatarTipoAgendamento(a.tipo)}</Badge>{' '}
                         <span className="ml-1">{a.descricao}</span>
                       </td>
                       <td className="px-3 py-2.5">
@@ -830,7 +858,7 @@ export const RecepcaoPage: React.FC = () => {
                             a.status === 'AGENDADO' ? 'amber' : a.status === 'CONCLUIDO' ? 'emerald' : 'red'
                           }
                         >
-                          {a.status}
+                          {formatarStatusAgendamento(a.status)}
                         </Badge>
                       </td>
                       <td className="px-3 py-2.5 text-right space-x-1">
@@ -861,6 +889,8 @@ export const RecepcaoPage: React.FC = () => {
           </div>
         </div>
       )}
+        </>
+      )}
 
       <PacienteSusModal
         open={pacModalOpen}
@@ -872,11 +902,20 @@ export const RecepcaoPage: React.FC = () => {
       {/* Modal Criar Acesso Portal */}
       <Modal
         open={Boolean(acessoPaciente)}
-        onClose={() => setAcessoPaciente(null)}
+        onClose={() => {
+          setAcessoPaciente(null);
+          setAcessoErro(null);
+          setAcessoConfirmaSenha('');
+        }}
         title={`Criar Acesso — ${acessoPaciente?.nome ?? ''}`}
         subtitle="O sistema exigirá troca obrigatória desta senha provisória no primeiro login do paciente."
         maxWidth="max-w-md"
       >
+        {acessoErro && (
+          <div className="animate-popIn mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+            {acessoErro}
+          </div>
+        )}
         <form onSubmit={handleCriarAcesso} className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Login do paciente *</label>
@@ -897,9 +936,30 @@ export const RecepcaoPage: React.FC = () => {
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Confirmar senha provisória *</label>
+            <input
+              type="password"
+              required
+              value={acessoConfirmaSenha}
+              onChange={(e) => setAcessoConfirmaSenha(e.target.value)}
+              placeholder="Repita a senha provisória"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
           <PasswordStrengthMeter login={acessoLogin} senha={acessoSenha} />
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => setAcessoPaciente(null)}>Cancelar</Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setAcessoPaciente(null);
+                setAcessoErro(null);
+                setAcessoConfirmaSenha('');
+              }}
+            >
+              Cancelar
+            </Button>
             <Button type="submit">Liberar Acesso</Button>
           </div>
         </form>

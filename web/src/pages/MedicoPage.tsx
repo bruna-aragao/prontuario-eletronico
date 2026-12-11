@@ -28,13 +28,23 @@ import type {
 import { AppShell } from '../components/templates/AppShell';
 import { Button } from '../components/atoms/Button';
 import { Badge, ManchesterBadge } from '../components/atoms/Badge';
+import { HeartbeatLoader } from '../components/molecules/HeartbeatLoader';
 import { SparklineChart } from '../components/molecules/SparklineChart';
 import {
   PrintableDocumentModal,
   type TipoDocumentoImpresso,
 } from '../components/organisms/PrintableDocumentModal';
 import { detectarConflitoAlergia } from '../utils/alergias';
-import { calcularIdade, formatarData, formatarDataHora, formatarResponsavelSinal, iniciaisNome } from '../utils/formatters';
+import {
+  calcularIdade,
+  formatarData,
+  formatarDataHora,
+  formatarRegraAlerta,
+  formatarResponsavelSinal,
+  formatarSeveridade,
+  formatarTipoRegistro,
+  iniciaisNome,
+} from '../utils/formatters';
 
 /** Subcomponente auxiliar para exibir pares rótulo/valor na ficha do paciente sem repetir marcação. */
 const InfoCampo: React.FC<{ label: string; valor?: string | null }> = ({ label, valor }) => (
@@ -58,6 +68,9 @@ export const MedicoPage: React.FC = () => {
   const [pacienteSel, setPacienteSel] = useState<PacienteResponse | null>(null);
 
   const [abaClinica, setAbaClinica] = useState<'PRONTUARIO' | 'DADOS' | 'SINAIS' | 'ALERTAS'>('PRONTUARIO');
+  const [buscaPaciente, setBuscaPaciente] = useState('');
+  const [filtroHistorico, setFiltroHistorico] = useState<'TODOS' | TipoRegistro>('TODOS');
+  const [carregando, setCarregando] = useState(true);
   const [historico, setHistorico] = useState<RegistroResponse[]>([]);
   const [sinais, setSinais] = useState<SinalHistoricoResponse[]>([]);
   const [alertas, setAlertas] = useState<AlertaResponse[]>([]);
@@ -91,22 +104,28 @@ export const MedicoPage: React.FC = () => {
   // Modal impressão
   const [printOpen, setPrintOpen] = useState(false);
   const [printTipo, setPrintTipo] = useState<TipoDocumentoImpresso>('RECEITA');
+  const [printTitulo, setPrintTitulo] = useState('');
+  const [printDetalhe, setPrintDetalhe] = useState('');
 
   const carregarFilaEAgenda = useCallback(async () => {
-    const [pacs, tris, ags] = await Promise.all([
-      api.listarPacientes(),
-      api.listarTriagens(),
-      api.listarAgendamentos(),
-    ]);
-    setPacientes(pacs);
-    setTriagens(tris);
-    setAgendamentos(ags);
-    if (!pacienteSel && pacs.length > 0) {
-      const primeiroDaFila = tris.find((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO');
-      const alvo = primeiroDaFila
-        ? pacs.find((p) => p.id === primeiroDaFila.pacienteId) ?? pacs[0]
-        : pacs[0];
-      setPacienteSel(alvo);
+    try {
+      const [pacs, tris, ags] = await Promise.all([
+        api.listarPacientes(),
+        api.listarTriagens(),
+        api.listarAgendamentos(),
+      ]);
+      setPacientes(pacs);
+      setTriagens(tris);
+      setAgendamentos(ags);
+      if (!pacienteSel && pacs.length > 0) {
+        const primeiroDaFila = tris.find((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO');
+        const alvo = primeiroDaFila
+          ? pacs.find((p) => p.id === primeiroDaFila.pacienteId) ?? pacs[0]
+          : pacs[0];
+        setPacienteSel(alvo);
+      }
+    } finally {
+      setCarregando(false);
     }
   }, [pacienteSel]);
 
@@ -143,7 +162,24 @@ export const MedicoPage: React.FC = () => {
     return filtrados.length > 0 ? filtrados : pacientes;
   }, [pacientes, triagens, agendamentos]);
 
-  const listaExibida = modoLista === 'MINHA_FILA' ? meusPacientes : pacientes;
+  const listaBase = modoLista === 'MINHA_FILA' ? meusPacientes : pacientes;
+  const listaExibida = useMemo(() => {
+    const termo = buscaPaciente.trim().toLowerCase();
+    if (!termo) return listaBase;
+    return listaBase.filter(
+      (p) =>
+        p.nome.toLowerCase().includes(termo) ||
+        (p.nomeSocial ?? '').toLowerCase().includes(termo) ||
+        (p.cpf ?? '').includes(termo),
+    );
+  }, [listaBase, buscaPaciente]);
+
+  const historicoFiltrado = useMemo(
+    () => (filtroHistorico === 'TODOS' ? historico : historico.filter((r) => r.tipo === filtroHistorico)),
+    [historico, filtroHistorico],
+  );
+
+  const ultimoSinal = sinais[0] ?? null;
 
   const avisosAlergia = useMemo(() => {
     if (regTipo !== 'RECEITA') return [];
@@ -264,6 +300,8 @@ export const MedicoPage: React.FC = () => {
               size="sm"
               onClick={() => {
                 setPrintTipo('RECEITA');
+                setPrintTitulo('');
+                setPrintDetalhe('');
                 setPrintOpen(true);
               }}
             >
@@ -287,7 +325,10 @@ export const MedicoPage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {carregando ? (
+        <HeartbeatLoader label="Carregando..." sublabel="Carregando agenda e prontuários do consultório" />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Sidebar de pacientes do médico */}
         <aside className="lg:col-span-4 space-y-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -310,6 +351,16 @@ export const MedicoPage: React.FC = () => {
               >
                 Todos ({pacientes.length})
               </button>
+            </div>
+
+            <div className="relative mb-3">
+              <i className="bi bi-search pointer-events-none absolute left-3 top-2.5 text-xs text-slate-400" aria-hidden="true" />
+              <input
+                value={buscaPaciente}
+                onChange={(e) => setBuscaPaciente(e.target.value)}
+                placeholder="Buscar paciente por nome ou CPF..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-1.5 text-xs text-slate-700 focus:border-[#0D5C63] focus:bg-white focus:outline-none"
+              />
             </div>
 
             <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
@@ -421,6 +472,31 @@ export const MedicoPage: React.FC = () => {
                   <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
                     <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
                     ALERTA DE ALERGIA: {pacienteSel.alergias}
+                  </div>
+                )}
+
+                {ultimoSinal && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2 text-[11px] text-slate-600">
+                    <span className="font-bold uppercase tracking-wide text-[#08474D]">Últimos Sinais:</span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
+                      <i className="bi bi-heart-pulse text-rose-600" aria-hidden="true" />
+                      FC {ultimoSinal.frequenciaCardiaca ?? '—'} bpm
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
+                      <i className="bi bi-droplet-half text-sky-600" aria-hidden="true" />
+                      SpO₂ {ultimoSinal.saturacaoO2 ?? '—'}%
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
+                      <i className="bi bi-thermometer-half text-amber-600" aria-hidden="true" />
+                      Temp {ultimoSinal.temperaturaC ?? '—'} °C
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 border border-slate-200">
+                      <i className="bi bi-activity text-[#0D5C63]" aria-hidden="true" />
+                      PA{' '}
+                      {ultimoSinal.pressaoSistolica && ultimoSinal.pressaoDiastolica
+                        ? `${ultimoSinal.pressaoSistolica}/${ultimoSinal.pressaoDiastolica}`
+                        : '—'}
+                    </span>
                   </div>
                 )}
 
@@ -590,7 +666,7 @@ export const MedicoPage: React.FC = () => {
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                           >
-                            {tp}
+                            {formatarTipoRegistro(tp)}
                           </button>
                         ))}
                       </div>
@@ -703,13 +779,38 @@ export const MedicoPage: React.FC = () => {
                     </div>
                   </form>
 
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        ['TODOS', 'Todos', 'bi-grid'],
+                        ['ATENDIMENTO', 'Evoluções Clínicas', 'bi-clipboard2-pulse'],
+                        ['RECEITA', 'Receitas Médicas', 'bi-prescription2'],
+                        ['EXAME', 'Exames / Laudos', 'bi-file-earmark-medical'],
+                      ] as const
+                    ).map(([chave, label, icone]) => (
+                      <button
+                        key={chave}
+                        type="button"
+                        onClick={() => setFiltroHistorico(chave)}
+                        className={`tap-feedback inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                          filtroHistorico === chave
+                            ? 'bg-[#D4EE8B] text-[#08474D] shadow-sm'
+                            : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <i className={`bi ${icone}`} aria-hidden="true" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="space-y-3">
-                    {historico.map((r) => (
+                    {historicoFiltrado.map((r) => (
                       <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <Badge tone={r.tipo === 'EXAME' ? 'sky' : r.tipo === 'RECEITA' ? 'lime' : 'teal'}>
-                              {r.tipo}
+                              {formatarTipoRegistro(r.tipo)}
                             </Badge>
                             <h4 className="font-bold text-slate-800">{r.titulo}</h4>
                           </div>
@@ -725,16 +826,33 @@ export const MedicoPage: React.FC = () => {
                             <strong>Anotação Médica Restrita:</strong> {r.nota}
                           </div>
                         )}
-                        {r.anexoNome && (
-                          <button
-                            type="button"
-                            onClick={() => void handleDownloadAnexo(r.id, r.anexoNome)}
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#E6F2F3] px-3 py-1.5 text-xs font-semibold text-[#08474D] hover:bg-[#d2eaec]"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            Baixar {r.anexoNome}
-                          </button>
-                        )}
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {r.anexoNome && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDownloadAnexo(r.id, r.anexoNome)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#E6F2F3] px-3 py-1.5 text-xs font-semibold text-[#08474D] hover:bg-[#d2eaec]"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Baixar {r.anexoNome}
+                            </button>
+                          )}
+                          {r.tipo === 'RECEITA' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPrintTipo('RECEITA');
+                                setPrintTitulo(r.titulo);
+                                setPrintDetalhe(r.detalhe);
+                                setPrintOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                            >
+                              <i className="bi bi-printer" aria-hidden="true" />
+                              Imprimir Receita
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -829,9 +947,10 @@ export const MedicoPage: React.FC = () => {
                   ) : (
                     alertas.map((a) => (
                       <div key={a.id} className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <Badge tone={a.severidade === 'CRITICA' || a.severidade === 'ALTA' ? 'red' : 'amber'}>
-                            {a.severidade} · {a.regra}
+                            <i className="bi bi-exclamation-triangle-fill text-[11px]" aria-hidden="true" />
+                            {formatarSeveridade(a.severidade)} · {formatarRegraAlerta(a.regra)}
                           </Badge>
                           <span className="text-xs text-slate-400">{formatarDataHora(a.criadoEm)}</span>
                         </div>
@@ -850,6 +969,7 @@ export const MedicoPage: React.FC = () => {
           )}
         </section>
       </div>
+      )}
 
       {pacienteSel && (
         <PrintableDocumentModal
@@ -860,8 +980,8 @@ export const MedicoPage: React.FC = () => {
           paciente={pacienteSel}
           registros={historico}
           sinais={sinais}
-          tituloReceitaInicial={regTipo === 'RECEITA' ? regTitulo : ''}
-          detalheReceitaInicial={regTipo === 'RECEITA' ? regDetalhe : ''}
+          tituloReceitaInicial={printTitulo || (regTipo === 'RECEITA' ? regTitulo : '')}
+          detalheReceitaInicial={printDetalhe || (regTipo === 'RECEITA' ? regDetalhe : '')}
         />
       )}
     </AppShell>
