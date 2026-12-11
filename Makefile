@@ -1,4 +1,4 @@
-.PHONY: api web dev desktop docker test help
+.PHONY: api web dev desktop docker stop test help
 
 help:
 	@echo "Comandos disponiveis:"
@@ -6,23 +6,27 @@ help:
 	@echo "  make web      - Sobe apenas o Frontend React + Vite (porta 5173)"
 	@echo "  make dev      - Sobe API + Web juntos em um unico terminal"
 	@echo "  make desktop  - Sobe o cliente Desktop Swing"
-	@echo "  make docker   - Sobe Postgres + API + Web com Docker Compose"
+	@echo "  make docker   - Sobe Postgres 16 + API + Web com Docker Compose"
+	@echo "  make stop     - Para os containers Docker do projeto"
 	@echo "  make test     - Executa todos os testes (API + Desktop) e build Web"
 
 api:
-	./mvnw -pl api spring-boot:run -Dspring-boot.run.profiles=dev
+	./iniciar.sh api
 
 web:
-	cd web && (test -d node_modules || npm install) && npm run dev
+	./iniciar.sh web
 
 dev:
 	./iniciar.sh dev
 
 desktop:
-	./mvnw -pl desktop compile exec:java
+	./iniciar.sh desktop
 
 docker:
-	docker compose up --build -d
+	./iniciar.sh docker
+
+stop:
+	./iniciar.sh stop
 
 test:
-	./mvnw test && cd web && npm run build
+	./iniciar.sh test

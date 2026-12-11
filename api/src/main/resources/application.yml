@@ -26,5 +26,7 @@ app:
     origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000,http://localhost}
   auth:
     expor-codigo-dev: ${AUTH_EXPOR_CODIGO_DEV:false}
+  seed:
+    demo: ${APP_SEED_DEMO:false}
   usuarios:
     senha-inicial: ${SENHA_INICIAL:senha123}   # só para a 1ª execução; troque após o login

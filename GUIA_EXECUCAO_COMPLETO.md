@@ -21,6 +21,8 @@ Você pode subir tudo em **1 único terminal** usando os atalhos da raiz do proj
 * `./iniciar.sh api` *(ou `make api`)* — sobe apenas a **API**.
 * `./iniciar.sh web` *(ou `make web`)* — sobe apenas o **Frontend Web**.
 * `./iniciar.sh desktop` *(ou `make desktop`)* — sobe o cliente **Desktop Swing**.
+* `./iniciar.sh docker` *(ou `make docker`)* — gera `.env` se não existir e sobe **PostgreSQL 16 + API + Web** em `http://localhost:3000`.
+* `./iniciar.sh stop` *(ou `make stop`)* — para os containers Docker (necessário antes de rodar `./iniciar.sh dev` para liberar a porta `8080`).
 
 Caso prefira rodar os comandos completos manualmente:
 
@@ -49,25 +51,18 @@ Caso prefira rodar os comandos completos manualmente:
 
 ## 3. Modo Full-Stack com Docker Compose (PostgreSQL 16 + API + Nginx Web)
 
-1. **Criar o arquivo `.env` a partir do modelo:**
-   ```bash
-   cd /Users/artur/Downloads/prontuario-eletronico
-   cp .env.example .env
-   ```
+O jeito mais simples (cria o `.env` automaticamente se não existir e gera as chaves `CRYPTO_KEY` e `JWT_SECRET`):
+```bash
+cd /Users/artur/Downloads/prontuario-eletronico
+./iniciar.sh docker
+```
 
-2. **Gerar chaves seguras (AES-256 e JWT) e preencher no `.env`:**
-   ```bash
-   openssl rand -base64 32   # copie para CRYPTO_KEY
-   openssl rand -base64 32   # copie para JWT_SECRET
-   ```
-   Defina também `DB_PASSWORD` no arquivo `.env`. Nunca versione o `.env`.
+Se preferir configurar o `.env` manualmente antes:
+1. Copie o modelo: `cp .env.example .env`
+2. Gere as chaves com `openssl rand -base64 32` para `CRYPTO_KEY` e `JWT_SECRET` e defina `DB_PASSWORD` (nunca versione o `.env`).
+3. Suba toda a stack: `docker compose up --build -d` (porta `DB_PORT=5436` padrão para evitar conflito com outro PostgreSQL na `5432`).
 
-3. **Subir toda a stack:**
-   ```bash
-   docker compose up --build -d
-   docker compose ps
-   ```
-   Acesse a aplicação Web em **`http://localhost:3000`** (o Nginx faz proxy reverso automático de `/api/*` para o container da API).
+Acesse a aplicação Web em **`http://localhost:3000`** (o Nginx faz proxy reverso automático de `/api/*` para o container da API).
 
 ---
 

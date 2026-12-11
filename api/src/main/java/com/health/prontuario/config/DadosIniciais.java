@@ -27,15 +27,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Carga inicial do perfil dev com 20 pacientes brasileiros e casos clínicos realistas,
+ * Carga inicial opcional (quando {@code app.seed.demo=true}) com 20 pacientes brasileiros e casos clínicos realistas,
  * além de histórico de sinais vitais (incluindo PA e IMC), exames, receitas e agendamentos.
  */
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
 public class DadosIniciais implements CommandLineRunner {
 
     private static final long SEMENTE = 42L;
