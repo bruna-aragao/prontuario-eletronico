@@ -83,3 +83,16 @@ export const MANCHESTER_META: Record<
     borderClass: 'border-l-4 border-l-sky-600',
   },
 };
+
+export function iniciaisNome(nome?: string | null): string {
+  if (!nome || !nome.trim()) return 'US';
+  const partes = nome.trim().split(/\s+/);
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+export function formatarResponsavelSinal(autor?: string | null): string {
+  if (!autor || !autor.trim()) return 'Equipe Clínica';
+  if (autor.trim().toLowerCase() === 'simulador') return 'Monitor Multiparamétrico';
+  return autor;
+}

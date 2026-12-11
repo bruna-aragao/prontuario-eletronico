@@ -30,7 +30,7 @@ import {
   type TipoDocumentoImpresso,
 } from '../components/organisms/PrintableDocumentModal';
 import { detectarConflitoAlergia } from '../utils/alergias';
-import { calcularIdade, formatarData, formatarDataHora } from '../utils/formatters';
+import { calcularIdade, formatarData, formatarDataHora, formatarResponsavelSinal, iniciaisNome } from '../utils/formatters';
 
 export const MedicoPage: React.FC = () => {
   const { user } = useAuth();
@@ -172,7 +172,7 @@ export const MedicoPage: React.FC = () => {
       setRegUnidade('');
       setRegNota('');
       setRegAnexo(null);
-      setSucesso(`${regTipo} registrado e criptografado com sucesso.`);
+      setSucesso(`${regTipo} registrado no prontuário com sucesso.`);
       await carregarDadosPaciente(pacienteSel);
     } catch (err) {
       setErro(err instanceof ApiError ? err.message : 'Erro ao gravar registro no prontuário.');
@@ -381,16 +381,21 @@ export const MedicoPage: React.FC = () => {
           {pacienteSel ? (
             <>
               {/* Banner SUS + Alertas de Alergia */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-bold text-[#08474D]">
-                      {pacienteSel.nomeSocial || pacienteSel.nome}
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Nasc: {formatarData(pacienteSel.dataNascimento)} ({calcularIdade(pacienteSel.dataNascimento)} anos) ·
-                      CPF: {pacienteSel.cpf || '—'} · CNS: {pacienteSel.cns || '—'}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0D5C63] text-sm font-bold text-[#D4EE8B]">
+                      {iniciaisNome(pacienteSel.nomeSocial || pacienteSel.nome)}
+                    </span>
+                    <div>
+                      <h2 className="text-xl font-bold text-[#08474D]">
+                        {pacienteSel.nomeSocial || pacienteSel.nome}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Nasc: {formatarData(pacienteSel.dataNascimento)} ({calcularIdade(pacienteSel.dataNascimento)} anos) ·
+                        CPF: {pacienteSel.cpf || '—'} · CNS: {pacienteSel.cns || '—'}
+                      </p>
+                    </div>
                   </div>
                   <Badge tone="teal">Tipo Sanguíneo: {pacienteSel.tipoSanguineo || 'Não inf.'}</Badge>
                 </div>
@@ -535,7 +540,7 @@ export const MedicoPage: React.FC = () => {
 
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-700">
-                        Nota Clínica Confidencial (AES-256-GCM · Invisível ao paciente)
+                        Anotação Médica Restrita (uso exclusivo do corpo clínico)
                       </label>
                       <textarea
                         rows={2}
@@ -553,7 +558,7 @@ export const MedicoPage: React.FC = () => {
                         </label>
                         <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#0D5C63]/40 bg-[#E6F2F3]/40 p-3 text-xs font-medium text-[#08474D]">
                           <Upload className="h-4 w-4" />
-                          <span>{regAnexo ? regAnexo.name : 'Selecionar arquivo para criptografia e anexo...'}</span>
+                          <span>{regAnexo ? regAnexo.name : 'Selecionar documento ou exame (PDF, PNG ou JPG)...'}</span>
                           <input
                             type="file"
                             accept=".pdf,.png,.jpg,.jpeg"
@@ -601,7 +606,7 @@ export const MedicoPage: React.FC = () => {
                         </p>
                         {r.nota && (
                           <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 border border-amber-200">
-                            <strong>Nota Sigilosa (Decifrada):</strong> {r.nota}
+                            <strong>Anotação Médica Restrita:</strong> {r.nota}
                           </div>
                         )}
                         {r.anexoNome && (
@@ -663,7 +668,7 @@ export const MedicoPage: React.FC = () => {
                     <Button type="submit" size="sm">Registrar Sinais</Button>
                   </form>
 
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-200 text-slate-500">
@@ -673,6 +678,7 @@ export const MedicoPage: React.FC = () => {
                           <th className="py-2">Temp</th>
                           <th className="py-2">PA</th>
                           <th className="py-2">IMC</th>
+                          <th className="py-2">Responsável</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -688,6 +694,7 @@ export const MedicoPage: React.FC = () => {
                                 : '—'}
                             </td>
                             <td className="py-2 font-semibold">{s.imc ?? '—'}</td>
+                            <td className="py-2 text-slate-500">{formatarResponsavelSinal(s.registradoPor)}</td>
                           </tr>
                         ))}
                       </tbody>

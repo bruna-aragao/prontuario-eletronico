@@ -6,45 +6,18 @@ import { useAuth } from '../contexts/AuthContext';
 import type { PerfilUsuario } from '../types';
 import { Button } from '../components/atoms/Button';
 import { PasswordStrengthMeter } from '../components/atoms/PasswordStrengthMeter';
-import { EcgHeroAnimation } from '../components/molecules/EcgHeroAnimation';
 import { Modal } from '../components/molecules/Modal';
 import { validarForcaSenha } from '../utils/formatters';
 
 const PERFIS: Array<{
   perfil: PerfilUsuario;
   titulo: string;
-  sub: string;
-  exemplo: string;
   icon: React.ReactNode;
 }> = [
-  {
-    perfil: 'PACIENTE',
-    titulo: 'Paciente',
-    sub: 'Exames, receitas e agenda',
-    exemplo: 'felipe',
-    icon: <UserCircle2 className="h-5 w-5" />,
-  },
-  {
-    perfil: 'RECEPCAO',
-    titulo: 'Recepção',
-    sub: 'Cadastros SUS e pré-triagem',
-    exemplo: 'bruna',
-    icon: <ClipboardList className="h-5 w-5" />,
-  },
-  {
-    perfil: 'MEDICO',
-    titulo: 'Médico(a)',
-    sub: 'Prontuário e prescrições',
-    exemplo: 'arthur',
-    icon: <Stethoscope className="h-5 w-5" />,
-  },
-  {
-    perfil: 'ADMIN',
-    titulo: 'Admin',
-    sub: 'Gestão, usuários e LGPD',
-    exemplo: 'admin',
-    icon: <Shield className="h-5 w-5" />,
-  },
+  { perfil: 'PACIENTE', titulo: 'Paciente', icon: <UserCircle2 className="h-4 w-4" /> },
+  { perfil: 'RECEPCAO', titulo: 'Recepção', icon: <ClipboardList className="h-4 w-4" /> },
+  { perfil: 'MEDICO', titulo: 'Médico(a)', icon: <Stethoscope className="h-4 w-4" /> },
+  { perfil: 'ADMIN', titulo: 'Admin', icon: <Shield className="h-4 w-4" /> },
 ];
 
 export function rotaInicialPerfil(perfil: PerfilUsuario): string {
@@ -145,9 +118,7 @@ export const LoginPage: React.FC = () => {
     setRecLoading(true);
     try {
       const r = await api.solicitarRecuperacao(recLogin, recDado);
-      setRecMsg(
-        `${r.mensagem} Caso esteja em demonstração, o administrador também recebe o código na central de notificações.`,
-      );
+      setRecMsg(r.mensagem);
       setRecEtapa('REDEFINIR');
     } catch (err) {
       setRecErro(err instanceof ApiError ? err.message : 'Erro ao solicitar código.');
@@ -179,65 +150,87 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7F6] p-4 sm:p-6 lg:p-10 flex items-center justify-center">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <EcgHeroAnimation />
-        </div>
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#063A3F] via-[#08474D] to-[#0D5C63]">
+      <div className="h-1.5 w-full bg-[#D4EE8B]" />
 
-        <div className="lg:col-span-6 flex flex-col justify-center rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-[#08474D]">Acessar o Sistema</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Selecione seu perfil ou preencha suas credenciais abaixo
-            </p>
+      {/* Traçado ECG institucional sutil ao fundo */}
+      <svg
+        viewBox="0 0 1200 180"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-44 w-full opacity-[0.09]"
+      >
+        <path
+          d="M 0 95 L 180 95 L 210 68 L 235 95 L 285 95 L 305 128 L 330 22 L 355 152 L 380 95 L 540 95 L 570 68 L 595 95 L 645 95 L 665 128 L 690 22 L 715 152 L 740 95 L 920 95 L 950 68 L 975 95 L 1025 95 L 1045 128 L 1070 22 L 1095 152 L 1120 95 L 1200 95"
+          fill="none"
+          stroke="#D4EE8B"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-lg sm:p-8">
+          <div className="mb-6 flex items-center gap-3.5 border-b border-slate-100 pb-5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0D5C63] shadow-sm">
+              <svg viewBox="0 0 32 32" className="h-6 w-6">
+                <rect x="13" y="5" width="6" height="22" rx="1.5" fill="#D4EE8B" />
+                <rect x="5" y="13" width="22" height="6" rx="1.5" fill="#D4EE8B" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-[#08474D]">VidaPlus Saúde</h1>
+              <p className="text-xs text-slate-500">Sistema Integrado de Prontuário Eletrônico</p>
+            </div>
           </div>
 
-          <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {PERFIS.map((item) => {
-              const ativo = perfilSelecionado === item.perfil;
-              return (
-                <button
-                  key={item.perfil}
-                  type="button"
-                  onClick={() => {
-                    setPerfilSelecionado(item.perfil);
-                    setUsername(item.exemplo);
-                  }}
-                  className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${
-                    ativo
-                      ? 'border-[#0D5C63] bg-[#E6F2F3] text-[#08474D] shadow-sm'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  <div className={`mb-1.5 ${ativo ? 'text-[#0D5C63]' : 'text-slate-400'}`}>{item.icon}</div>
-                  <span className="text-xs font-bold">{item.titulo}</span>
-                  <span className="mt-0.5 text-[10px] leading-tight text-slate-500">{item.sub}</span>
-                </button>
-              );
-            })}
+          <div className="mb-5">
+            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Perfil de acesso
+            </span>
+            <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-slate-100 p-1">
+              {PERFIS.map((item) => {
+                const ativo = perfilSelecionado === item.perfil;
+                return (
+                  <button
+                    key={item.perfil}
+                    type="button"
+                    onClick={() => setPerfilSelecionado(item.perfil)}
+                    className={`flex flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-[11px] font-semibold transition ${
+                      ativo
+                        ? 'bg-[#0D5C63] text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.titulo}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {erro && (
-            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
               {erro}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Login de acesso</label>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Usuário</label>
               <input
                 required
+                autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ex: bruna, arthur, dra.helena, felipe ou admin"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
+                placeholder="Informe seu usuário ou matrícula"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
               />
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between">
+              <div className="mb-1.5 flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-700">Senha</label>
                 <button
                   type="button"
@@ -257,10 +250,11 @@ export const LoginPage: React.FC = () => {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="Digite sua senha"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
+                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
               />
             </div>
 
@@ -271,29 +265,25 @@ export const LoginPage: React.FC = () => {
           </form>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-            <span className="text-xs text-slate-500">Ainda não tem acesso de paciente?</span>
+            <span className="text-xs text-slate-500">Primeiro acesso do paciente?</span>
             <Button type="button" variant="lime" size="sm" onClick={() => setCadastroOpen(true)}>
               <UserPlus className="h-4 w-4" />
               Criar conta de paciente
             </Button>
           </div>
-
-          <div className="mt-4 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600">
-            <strong className="text-[#08474D]">Ambiente de demonstração (perfil dev):</strong> senha inicial{' '}
-            <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[#0D5C63]">senha123</code> · Médicos:{' '}
-            <code className="font-mono">arthur</code>, <code className="font-mono">dra.helena</code>,{' '}
-            <code className="font-mono">dr.carlos</code> · Recepção: <code className="font-mono">bruna</code> · Admin:{' '}
-            <code className="font-mono">admin</code> · Paciente: <code className="font-mono">felipe</code>
-          </div>
         </div>
-      </div>
+      </main>
+
+      <footer className="relative z-10 pb-4 text-center text-[11px] text-teal-100/80">
+        VidaPlus Saúde · Atendimento Clínico Integrado
+      </footer>
 
       {/* Modal Autocadastro Paciente */}
       <Modal
         open={cadastroOpen}
         onClose={() => setCadastroOpen(false)}
         title="Criar Conta no Portal do Paciente"
-        subtitle="Exclusivo para pacientes. Contas da equipe são criadas pelo Administrador."
+        subtitle="Cadastro exclusivo para pacientes. Acessos profissionais são liberados pela administração."
         maxWidth="max-w-lg"
       >
         {cadErro && <div className="mb-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{cadErro}</div>}
@@ -323,7 +313,7 @@ export const LoginPage: React.FC = () => {
               <input
                 value={cadTel}
                 onChange={(e) => setCadTel(e.target.value)}
-                placeholder="(79) 99999-0000"
+                placeholder="(00) 00000-0000"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
@@ -343,12 +333,12 @@ export const LoginPage: React.FC = () => {
               required
               value={cadLogin}
               onChange={(e) => setCadLogin(e.target.value)}
-              placeholder="ex: maria.silva"
+              placeholder="nome.sobrenome"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">Senha forte *</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Senha *</label>
             <input
               type="password"
               required
@@ -374,7 +364,7 @@ export const LoginPage: React.FC = () => {
         open={recOpen}
         onClose={() => setRecOpen(false)}
         title="Recuperação de Senha"
-        subtitle="Solicite um código de verificação temporário usando seu e-mail ou CPF"
+        subtitle="Informe seu usuário e confirme seu e-mail ou CPF cadastrado para receber um código de verificação."
         maxWidth="max-w-md"
       >
         {recErro && <div className="mb-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{recErro}</div>}
@@ -383,7 +373,7 @@ export const LoginPage: React.FC = () => {
         {recEtapa === 'SOLICITAR' ? (
           <form onSubmit={handleSolicitarCodigo} className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Seu login</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">Usuário</label>
               <input
                 required
                 value={recLogin}
@@ -397,7 +387,7 @@ export const LoginPage: React.FC = () => {
                 required
                 value={recDado}
                 onChange={(e) => setRecDado(e.target.value)}
-                placeholder="ex: email@dominio.com ou 123.456.789-01"
+                placeholder="nome@dominio.com ou 000.000.000-00"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
@@ -407,17 +397,17 @@ export const LoginPage: React.FC = () => {
                 onClick={() => setRecEtapa('REDEFINIR')}
                 className="text-xs font-semibold text-[#0D5C63] hover:underline"
               >
-                Já tenho um código
+                Já possuo um código
               </button>
               <Button type="submit" loading={recLoading}>
-                Enviar código
+                Solicitar código
               </Button>
             </div>
           </form>
         ) : (
           <form onSubmit={handleRedefinir} className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Login</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">Usuário</label>
               <input
                 required
                 value={recLogin}
@@ -426,12 +416,12 @@ export const LoginPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">Código de 8 caracteres</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">Código de verificação (8 caracteres)</label>
               <input
                 required
                 value={recCodigo}
                 onChange={(e) => setRecCodigo(e.target.value.toUpperCase())}
-                placeholder="ABCD2345"
+                placeholder="XXXXXXXX"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
               />
             </div>

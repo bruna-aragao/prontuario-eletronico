@@ -58,6 +58,7 @@ export const PainelChamadaPage: React.FC = () => {
     filaEspera: [],
   });
   const [vozAtiva, setVozAtiva] = useState(true);
+  const [agora, setAgora] = useState(() => new Date());
   const ultimoAnuncioRef = useRef<string>('');
 
   const carregar = useCallback(async () => {
@@ -81,7 +82,11 @@ export const PainelChamadaPage: React.FC = () => {
   useEffect(() => {
     void carregar();
     const timer = window.setInterval(() => void carregar(), 4000);
-    return () => window.clearInterval(timer);
+    const relogio = window.setInterval(() => setAgora(new Date()), 1000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(relogio);
+    };
   }, [carregar]);
 
   const repetirUltima = () => {
@@ -93,25 +98,33 @@ export const PainelChamadaPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F4F7F6] p-4 sm:p-8 text-slate-800">
       <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#0D5C63] px-6 py-4 text-white shadow-lg">
+        <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-b-4 border-b-[#D4EE8B] bg-[#0D5C63] px-6 py-4 text-white shadow-sm">
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
+              className="rounded-lg bg-[#08474D] p-2 text-white hover:bg-[#06363b]"
               title="Voltar ao sistema"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div>
               <h1 className="text-xl font-bold sm:text-2xl">Painel de Chamada de Pacientes</h1>
-              <p className="text-xs text-teal-100">Atualização automática a cada 4 segundos · Protocolo de Manchester</p>
+              <p className="text-xs text-teal-100">Painel de Atendimento Ambulatorial · Classificação de Risco</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="hidden sm:block text-right pr-2 border-r border-white/15">
+              <p className="font-mono text-lg font-bold leading-none text-[#D4EE8B]">
+                {agora.toLocaleTimeString('pt-BR')}
+              </p>
+              <p className="mt-0.5 text-[11px] text-teal-100">
+                {agora.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}
+              </p>
+            </div>
             <Button variant="lime" size="sm" onClick={repetirUltima} disabled={!painel.ultimaChamada}>
               <Volume2 className="h-4 w-4" />
-              Testar / Repetir Voz
+              Repetir Chamada
             </Button>
             <Button
               variant="secondary"
@@ -119,14 +132,14 @@ export const PainelChamadaPage: React.FC = () => {
               onClick={() => setVozAtiva((v) => !v)}
             >
               {vozAtiva ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              {vozAtiva ? 'Anúncio por Voz: ON' : 'Voz Silenciada'}
+              {vozAtiva ? 'Áudio Ativo' : 'Áudio Silenciado'}
             </Button>
           </div>
         </header>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Destaque principal */}
-          <div className="lg:col-span-7 flex flex-col justify-between rounded-3xl border-2 border-[#0D5C63]/30 bg-white p-8 shadow-xl">
+          <div className="lg:col-span-7 flex flex-col justify-between rounded-xl border-2 border-[#0D5C63]/30 bg-white p-8 shadow-sm">
             <span className="text-xs font-bold uppercase tracking-widest text-[#0D5C63]">
               Chamada Atual
             </span>
@@ -179,7 +192,7 @@ export const PainelChamadaPage: React.FC = () => {
           </div>
 
           {/* Fila em espera */}
-          <div className="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-md">
+          <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-[#08474D]">
               Próximos Pacientes na Fila ({painel.filaEspera.length})
             </h3>

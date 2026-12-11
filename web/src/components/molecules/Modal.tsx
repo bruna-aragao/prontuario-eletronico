@@ -30,9 +30,9 @@ export const Modal: React.FC<ModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+    <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div
-        className={`animate-fadeInUp max-h-[90vh] w-full ${maxWidth} flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200`}
+        className={`animate-fadeInUp max-h-[90vh] w-full ${maxWidth} flex flex-col overflow-hidden rounded-xl bg-white shadow-lg border border-slate-200`}
       >
         <div className="flex items-start justify-between border-b border-slate-100 bg-[#0D5C63] px-6 py-4 text-white">
           <div>

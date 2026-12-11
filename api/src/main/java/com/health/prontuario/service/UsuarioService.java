@@ -208,10 +208,10 @@ public class UsuarioService {
         String codigo = gerarCodigoSeguro();
         tokens.save(new TokenRecuperacao(login, sha256(codigo), Instant.now().plus(15, ChronoUnit.MINUTES)));
         if (exporCodigoDev) {
-            log.info("Código de recuperação (dev) para {}: {}", login, codigo);
+            log.info("Código de recuperação emitido para {}: {}", login, codigo);
             notificacoes.notificarPerfil(PerfilUsuario.ADMIN,
                     "Solicitação de recuperação de senha",
-                    "Usuário '" + login + "' solicitou redefinição. Código (ambiente dev): " + codigo,
+                    "Usuário '" + login + "' solicitou redefinição. Código de autorização gerado: " + codigo,
                     "SEGURANCA", "/admin");
         } else {
             log.info("Token de recuperação emitido para usuário {}", login);

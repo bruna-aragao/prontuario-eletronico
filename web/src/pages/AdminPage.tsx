@@ -114,7 +114,7 @@ export const AdminPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-[#08474D]">Painel do Administrador</h1>
           <p className="text-sm text-slate-500">
-            Governança total da clínica, gestão de usuários, auditoria LGPD e relatórios gerenciais
+            Gestão de usuários, indicadores da unidade, auditoria de acessos e relatórios
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -137,13 +137,16 @@ export const AdminPage: React.FC = () => {
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
             ['Usuários', dash.totalUsuarios],
-            ['Pacientes SUS', dash.totalPacientes],
+            ['Pacientes Cadastrados', dash.totalPacientes],
             ['Médicos Ativos', dash.totalMedicos],
             ['Agenda Ativa', dash.totalAgendamentosAtivos],
             ['Alertas Clínicos', dash.totalAlertas],
-            ['Registros Cifrados', dash.totalRegistrosClinicos],
+            ['Registros Clínicos', dash.totalRegistrosClinicos],
           ].map(([label, valor]) => (
-            <div key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div
+              key={String(label)}
+              className="rounded-xl border border-slate-200 border-l-4 border-l-[#0D5C63] bg-white p-4 shadow-sm"
+            >
               <p className="text-[11px] font-semibold uppercase text-slate-500">{label}</p>
               <p className="mt-1 text-2xl font-extrabold text-[#08474D]">{valor}</p>
             </div>
@@ -168,7 +171,7 @@ export const AdminPage: React.FC = () => {
             aba === 'AUDITORIA' ? 'bg-[#0D5C63] text-white' : 'border border-slate-200 bg-white text-slate-600'
           }`}
         >
-          <ShieldCheck className="h-4 w-4" /> Auditoria LGPD ({auditoria.length})
+          <ShieldCheck className="h-4 w-4" /> Auditoria de Acessos ({auditoria.length})
         </button>
       </div>
 

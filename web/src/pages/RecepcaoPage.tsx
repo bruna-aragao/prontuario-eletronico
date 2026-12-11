@@ -29,7 +29,7 @@ import { Modal } from '../components/molecules/Modal';
 import { PasswordStrengthMeter } from '../components/atoms/PasswordStrengthMeter';
 import { PacienteSusModal } from '../components/organisms/PacienteSusModal';
 import { PrintableDocumentModal } from '../components/organisms/PrintableDocumentModal';
-import { calcularIdade, formatarData, formatarDataHora, validarForcaSenha } from '../utils/formatters';
+import { calcularIdade, formatarData, formatarDataHora, iniciaisNome, validarForcaSenha } from '../utils/formatters';
 
 export const RecepcaoPage: React.FC = () => {
   const { user, medicos } = useAuth();
@@ -50,9 +50,7 @@ export const RecepcaoPage: React.FC = () => {
 
   // Importação CSV
   const [csvOpen, setCsvOpen] = useState(false);
-  const [csvTexto, setCsvTexto] = useState(
-    'nome;dataNascimento;cpf;cns;telefone;email;municipio;uf\nLucia Maria Souza;1988-05-20;111.222.333-44;700001112223334;(79) 99912-0001;lucia@email.com;Aracaju;SE',
-  );
+  const [csvTexto, setCsvTexto] = useState('');
   const [importando, setImportando] = useState(false);
 
   // Pré-triagem
@@ -264,7 +262,7 @@ export const RecepcaoPage: React.FC = () => {
           <Link to="/painel-chamada">
             <Button variant="lime" size="sm">
               <MonitorPlay className="h-4 w-4" />
-              Abrir Painel TV (Voz)
+              Abrir Painel de Chamada
             </Button>
           </Link>
           <Button
@@ -276,7 +274,7 @@ export const RecepcaoPage: React.FC = () => {
             }}
           >
             <UserPlus className="h-4 w-4" />
-            Novo Paciente SUS
+            Novo Paciente
           </Button>
         </div>
       </div>
@@ -298,7 +296,7 @@ export const RecepcaoPage: React.FC = () => {
       <div className="mb-5 flex flex-wrap gap-2">
         {(
           [
-            ['PACIENTES', `Pacientes SUS (${pacientes.length})`],
+            ['PACIENTES', `Pacientes Cadastrados (${pacientes.length})`],
             ['TRIAGEM', `Pré-Triagem & Fila (${triagens.filter((t) => t.status === 'AGUARDANDO' || t.status === 'CHAMADO').length})`],
             ['AGENDA', `Agenda & Filtros (${agenda.length})`],
           ] as const
@@ -357,8 +355,15 @@ export const RecepcaoPage: React.FC = () => {
                 {pacientes.map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50/70">
                     <td className="px-3 py-2.5">
-                      <p className="font-bold text-slate-800">{p.nome}</p>
-                      {p.nomeSocial && <p className="text-[11px] text-[#0D5C63]">Social: {p.nomeSocial}</p>}
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6F2F3] text-[11px] font-bold text-[#08474D]">
+                          {iniciaisNome(p.nomeSocial || p.nome)}
+                        </span>
+                        <div>
+                          <p className="font-bold text-slate-800">{p.nome}</p>
+                          {p.nomeSocial && <p className="text-[11px] text-[#0D5C63]">Social: {p.nomeSocial}</p>}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-3 py-2.5">
                       {formatarData(p.dataNascimento)}
@@ -583,7 +588,7 @@ export const RecepcaoPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-[#08474D]">Fila Ordenada por Risco</h2>
               <Link to="/painel-chamada" className="text-xs font-semibold text-[#0D5C63] hover:underline">
-                Ver tela TV com voz →
+                Abrir Painel de Chamada →
               </Link>
             </div>
             <div className="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
@@ -608,7 +613,7 @@ export const RecepcaoPage: React.FC = () => {
                       {(t.status === 'AGUARDANDO' || t.status === 'CHAMADO') && (
                         <Button size="sm" variant="lime" onClick={() => void handleChamarPainel(t)}>
                           <Megaphone className="h-3.5 w-3.5" />
-                          {t.status === 'CHAMADO' ? `Rechamar (${t.quantidadeChamadas})` : 'Chamar Voz'}
+                          {t.status === 'CHAMADO' ? `Rechamar (${t.quantidadeChamadas})` : 'Chamar Paciente'}
                         </Button>
                       )}
                       {t.status !== 'FINALIZADO' && t.status !== 'CANCELADO' && (
@@ -900,14 +905,31 @@ export const RecepcaoPage: React.FC = () => {
         open={csvOpen}
         onClose={() => setCsvOpen(false)}
         title="Importar Pacientes via CSV"
-        subtitle="Cole linhas separadas por ; ou , (colunas: nome, dataNascimento, cpf, cns, telefone, email, municipio, uf)"
+        subtitle="Selecione um arquivo .csv do computador ou cole linhas separadas por ; ou ,"
         maxWidth="max-w-2xl"
       >
+        <div className="mb-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#0D5C63]/30 bg-[#E6F2F3] px-3 py-2 text-xs font-semibold text-[#08474D] hover:bg-[#d2eaec]">
+            <FileSpreadsheet className="h-4 w-4" />
+            Selecionar arquivo CSV do computador
+            <input
+              type="file"
+              accept=".csv,.txt"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                void file.text().then((txt) => setCsvTexto(txt));
+              }}
+              className="hidden"
+            />
+          </label>
+        </div>
         <textarea
           rows={7}
           value={csvTexto}
           onChange={(e) => setCsvTexto(e.target.value)}
-          className="w-full rounded-xl border border-slate-300 p-3 font-mono text-xs"
+          placeholder={'nome;dataNascimento;cpf;cns;telefone;email;municipio;uf\nNome do Paciente;1990-01-15;000.000.000-00;700000000000000;(79) 99999-0000;email@dominio.com;Aracaju;SE'}
+          className="w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
         />
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => setCsvOpen(false)}>Cancelar</Button>

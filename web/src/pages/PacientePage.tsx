@@ -94,7 +94,7 @@ export const PacientePage: React.FC = () => {
   return (
     <AppShell>
       {/* Card resumo do paciente */}
-      <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="mb-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#08474D]">
