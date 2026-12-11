@@ -11,7 +11,7 @@ import {
   Stethoscope,
   UserPlus,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import type {
@@ -36,6 +36,7 @@ import {
   formatarDataHora,
   formatarStatusAgendamento,
   formatarStatusTriagem,
+  formatarTempoEspera,
   formatarTipoAgendamento,
   iniciaisNome,
   validarForcaSenha,
@@ -48,6 +49,7 @@ import {
  */
 export const RecepcaoPage: React.FC = () => {
   const { user, medicos } = useAuth();
+  const [searchParams] = useSearchParams();
   const [aba, setAba] = useState<'PACIENTES' | 'TRIAGEM' | 'AGENDA'>('PACIENTES');
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
@@ -128,6 +130,23 @@ export const RecepcaoPage: React.FC = () => {
       setCarregando(false),
     );
   }, [carregarPacientes, carregarTriagens, carregarAgenda]);
+
+  useEffect(() => {
+    const abaParam = searchParams.get('aba');
+    const acaoParam = searchParams.get('acao');
+    const checkinId = searchParams.get('checkinPacienteId');
+    if (abaParam === 'TRIAGEM' || abaParam === 'AGENDA' || abaParam === 'PACIENTES') {
+      setAba(abaParam);
+    }
+    if (acaoParam === 'novo-paciente') {
+      setPacEdicao(null);
+      setPacModalOpen(true);
+    }
+    if (checkinId) {
+      setTriPacId(Number(checkinId));
+      setAba('TRIAGEM');
+    }
+  }, [searchParams]);
 
   const handleBuscarPacientes = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -633,6 +652,10 @@ export const RecepcaoPage: React.FC = () => {
                         <ManchesterBadge prioridade={t.prioridade} />
                         <span className="font-bold text-slate-800">{t.nomeSocial || t.pacienteNome}</span>
                         <Badge tone="slate">{formatarStatusTriagem(t.status)}</Badge>
+                        <span className="text-[11px] font-semibold text-[#0D5C63]">
+                          <i className="bi bi-clock mr-1" aria-hidden="true" />
+                          {formatarTempoEspera(t.criadoEm)}
+                        </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-600">{t.sintomas}</p>
                       <p className="mt-1 text-[11px] text-slate-500">
@@ -864,6 +887,20 @@ export const RecepcaoPage: React.FC = () => {
                       <td className="px-3 py-2.5 text-right space-x-1">
                         {a.status === 'AGENDADO' && (
                           <>
+                            <Button
+                              size="sm"
+                              variant="lime"
+                              onClick={() => {
+                                setTriPacId(a.pacienteId);
+                                if (a.medicoLogin) setTriMedico(a.medicoLogin);
+                                setTriSintomas(a.descricao);
+                                setAba('TRIAGEM');
+                              }}
+                              title="Enviar paciente agendado para pré-triagem"
+                            >
+                              <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
+                              Check-in
+                            </Button>
                             <Button
                               size="sm"
                               variant="secondary"

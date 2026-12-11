@@ -48,6 +48,7 @@ public class AgendamentoController {
             @RequestParam(required = false) LocalDate dataFim,
             @RequestParam(required = false) StatusAgendamento status,
             @RequestParam(required = false) TipoAgendamento tipo,
+            @RequestParam(required = false, defaultValue = "false") boolean incluirTodos,
             Authentication auth) {
         if (isPaciente(auth)) {
             Long proprioId = pacientes.idPorUsuario(auth.getName());
@@ -55,13 +56,13 @@ public class AgendamentoController {
                 return List.of();
             }
             return service.listarFiltrado(proprioId, medicoLogin, especialidade, dataInicio,
-                    dataFim, status, tipo, false, null);
+                    dataFim, status, tipo, false, null, incluirTodos);
         }
         boolean somenteMedico = hasRole(auth, "ROLE_MEDICO")
                 && !hasRole(auth, "ROLE_ADMIN")
                 && !hasRole(auth, "ROLE_RECEPCAO");
         return service.listarFiltrado(pacienteId, medicoLogin, especialidade, dataInicio,
-                dataFim, status, tipo, somenteMedico, auth != null ? auth.getName() : null);
+                dataFim, status, tipo, somenteMedico, auth != null ? auth.getName() : null, incluirTodos);
     }
 
     @PatchMapping("/{id}/cancelar")

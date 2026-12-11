@@ -237,3 +237,43 @@ export interface AdminDashboardResponse {
   totalAlertas: number;
   totalRegistrosClinicos: number;
 }
+
+export interface SerieDiaItem {
+  dataIso: string;
+  rotuloDia: string;
+  total: number;
+  concluidas: number;
+}
+
+export interface AlertaResumoItem {
+  id: number;
+  pacienteId: number;
+  pacienteNome: string;
+  regra: string;
+  severidade: string;
+  justificativa: string;
+  criadoEm: string;
+}
+
+export interface AniversarianteItem {
+  id: number;
+  nome: string;
+  dia: number;
+  idade: number;
+}
+
+export interface DashboardResumoResponse {
+  consultasHoje: number;
+  concluidasHoje: number;
+  canceladasTotal: number;
+  pacientesNaFila: number;
+  totalPacientes: number;
+  alertasAtivos: number;
+  consultasDoDia: AgendamentoResponse[];
+  proximosSeteDias: AgendamentoResponse[];
+  filaEspera: TriagemResponse[];
+  manchesterPorPrioridade: Record<string, number>;
+  agendaSemanal: SerieDiaItem[];
+  alertasRecentes: AlertaResumoItem[];
+  aniversariantesMes: AniversarianteItem[];
+}

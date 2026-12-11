@@ -115,7 +115,22 @@ public class AgendamentoService {
                                                     TipoAgendamento tipo,
                                                     boolean restringirMedicoLogado,
                                                     String loginMedicoLogado) {
-        boolean usarJanelaFuturaPadrao = (status == null && dataInicio == null && dataFim == null);
+        return listarFiltrado(pacienteId, medicoFiltro, especialidade, dataInicio, dataFim,
+                status, tipo, restringirMedicoLogado, loginMedicoLogado, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AgendamentoResponse> listarFiltrado(Long pacienteId,
+                                                    String medicoFiltro,
+                                                    String especialidade,
+                                                    LocalDate dataInicio,
+                                                    LocalDate dataFim,
+                                                    StatusAgendamento status,
+                                                    TipoAgendamento tipo,
+                                                    boolean restringirMedicoLogado,
+                                                    String loginMedicoLogado,
+                                                    boolean incluirTodos) {
+        boolean usarJanelaFuturaPadrao = (!incluirTodos && status == null && dataInicio == null && dataFim == null);
         LocalDateTime agora = LocalDateTime.now();
         String medFiltroNorm = (medicoFiltro == null || medicoFiltro.isBlank())
                 ? null : Usuario.normalizar(medicoFiltro);

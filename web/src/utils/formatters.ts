@@ -231,3 +231,16 @@ const ACOES_AUDITORIA: Record<string, string> = {
 export function formatarAcaoAuditoria(acao: string): string {
   return ACOES_AUDITORIA[acao] ?? capitalizarFallback(acao);
 }
+
+/** Calcula o tempo decorrido em texto amigável (ex.: "12 min" ou "1h 15min") para a fila de espera. */
+export function formatarTempoEspera(iso?: string | null): string {
+  if (!iso) return 'Agora';
+  const inicio = new Date(iso).getTime();
+  if (Number.isNaN(inicio)) return '—';
+  const diffMin = Math.max(0, Math.floor((Date.now() - inicio) / 60000));
+  if (diffMin < 1) return 'Agora';
+  if (diffMin < 60) return `${diffMin} min`;
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return m > 0 ? `${h}h ${m}min` : `${h}h`;
+}

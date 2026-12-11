@@ -35,11 +35,9 @@ const PORTAIS_ACESSO: Array<{
 export function rotaInicialPerfil(perfil: PerfilUsuario): string {
   switch (perfil) {
     case 'ADMIN':
-      return '/admin';
     case 'RECEPCAO':
-      return '/recepcao';
     case 'MEDICO':
-      return '/medico';
+      return '/inicio';
     default:
       return '/paciente';
   }
@@ -317,7 +315,7 @@ export const LoginPage: React.FC = () => {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
           {tipoAcesso === 'PACIENTE' ? (
             <>
-              <span className="text-xs text-slate-500">Primeiro acesso do paciente?</span>
+              <span className="text-xs text-slate-500">Primeiro acesso?</span>
               <Button type="button" variant="lime" size="sm" onClick={() => setCadastroOpen(true)}>
                 <UserPlus className="h-4 w-4" />
                 Criar conta de paciente

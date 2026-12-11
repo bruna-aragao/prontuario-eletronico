@@ -5,7 +5,12 @@ import { Button } from '../atoms/Button';
 import type { MeResponse, PacienteResponse, RegistroResponse, SinalHistoricoResponse } from '../../types';
 import { calcularIdade, formatarData, formatarDataHora, formatarPerfil, formatarTipoRegistro } from '../../utils/formatters';
 
-export type TipoDocumentoImpresso = 'RECEITA' | 'ATESTADO' | 'RELATORIO_CLINICO' | 'RELATORIO_UNIDADE';
+export type TipoDocumentoImpresso =
+  | 'RECEITA'
+  | 'ATESTADO'
+  | 'SOLICITACAO_EXAMES'
+  | 'RELATORIO_CLINICO'
+  | 'RELATORIO_UNIDADE';
 
 interface PrintableDocumentModalProps {
   open: boolean;
@@ -62,6 +67,7 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
             [
               ['RECEITA', 'Receituário Médico'],
               ['ATESTADO', 'Atestado Médico'],
+              ['SOLICITACAO_EXAMES', 'Solicitação de Exames'],
               ['RELATORIO_CLINICO', 'Relatório Clínico do Paciente'],
               ['RELATORIO_UNIDADE', 'Relatório Gerencial'],
             ] as const
@@ -81,16 +87,26 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
           ))}
         </div>
 
-        {(tipo === 'RECEITA' || tipo === 'ATESTADO') && (
+        {(tipo === 'RECEITA' || tipo === 'ATESTADO' || tipo === 'SOLICITACAO_EXAMES') && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">
-                {tipo === 'RECEITA' ? 'Medicamento / Prescrição' : 'Finalidade / Motivo'}
+                {tipo === 'RECEITA'
+                  ? 'Medicamento / Prescrição'
+                  : tipo === 'SOLICITACAO_EXAMES'
+                    ? 'Exame(s) solicitado(s)'
+                    : 'Finalidade / Motivo'}
               </label>
               <input
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
-                placeholder={tipo === 'RECEITA' ? 'Ex: Losartana Potássica 50mg' : 'Ex: Repouso domiciliar'}
+                placeholder={
+                  tipo === 'RECEITA'
+                    ? 'Ex: Losartana Potássica 50mg'
+                    : tipo === 'SOLICITACAO_EXAMES'
+                      ? 'Ex: Hemograma completo, Glicemia de jejum, HbA1c'
+                      : 'Ex: Repouso domiciliar'
+                }
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               />
             </div>
@@ -116,11 +132,17 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
               </div>
             ) : (
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Posologia / Orientações</label>
+                <label className="mb-1 block text-xs font-medium text-slate-600">
+                  {tipo === 'SOLICITACAO_EXAMES' ? 'Indicação clínica / Preparo' : 'Posologia / Orientações'}
+                </label>
                 <input
                   value={conteudo}
                   onChange={(e) => setConteudo(e.target.value)}
-                  placeholder="Tomar 1 comprimido via oral a cada 12h por 7 dias"
+                  placeholder={
+                    tipo === 'SOLICITACAO_EXAMES'
+                      ? 'Ex: Jejum de 8 a 12 horas · Investigação metabólica'
+                      : 'Tomar 1 comprimido via oral a cada 12h por 7 dias'
+                  }
                   className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                 />
               </div>
@@ -206,6 +228,28 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
                   </ul>
                 </div>
               )}
+            </>
+          )}
+
+          {tipo === 'SOLICITACAO_EXAMES' && (
+            <>
+              <h3 className="text-center text-base font-bold uppercase tracking-wider text-[#08474D]">
+                Guia de Solicitação de Exames
+              </h3>
+              <div className="rounded-lg border border-slate-200 p-5 space-y-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase text-slate-500">Exames Solicitados</p>
+                  <p className="mt-1 text-base font-bold text-slate-900">
+                    {titulo || 'Hemograma completo · Glicemia em jejum · Creatinina sérica'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase text-slate-500">Indicação Clínica e Preparo</p>
+                  <p className="mt-1 whitespace-pre-wrap text-slate-700">
+                    {conteudo || 'Avaliação clínica ambulatorial. Comparecer com jejum conforme orientação laboratorial.'}
+                  </p>
+                </div>
+              </div>
             </>
           )}
 

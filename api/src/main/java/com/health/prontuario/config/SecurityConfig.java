@@ -70,6 +70,7 @@ public class SecurityConfig {
                 .requestMatchers("/notificacoes", "/notificacoes/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/usuarios").hasAnyRole("RECEPCAO", "ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/dashboard/resumo").hasAnyRole("ADMIN", "RECEPCAO", "MEDICO")
                 .requestMatchers(HttpMethod.GET, "/pacientes").hasAnyRole("RECEPCAO", "MEDICO", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/pacientes").hasAnyRole("RECEPCAO", "ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/pacientes/*").hasAnyRole("RECEPCAO", "ADMIN")

@@ -2,6 +2,7 @@ import type {
   AdminDashboardResponse,
   AgendamentoResponse,
   AlertaResponse,
+  DashboardResumoResponse,
   LogAuditoria,
   LoginResponse,
   MeResponse,
@@ -248,6 +249,7 @@ export const api = {
     dataFim?: string;
     status?: StatusAgendamento | '';
     tipo?: TipoAgendamento | '';
+    incluirTodos?: boolean;
   }) => {
     const params = new URLSearchParams();
     if (filtros?.pacienteId) params.set('pacienteId', String(filtros.pacienteId));
@@ -257,9 +259,12 @@ export const api = {
     if (filtros?.dataFim) params.set('dataFim', filtros.dataFim);
     if (filtros?.status) params.set('status', filtros.status);
     if (filtros?.tipo) params.set('tipo', filtros.tipo);
+    if (filtros?.incluirTodos) params.set('incluirTodos', 'true');
     const qs = params.toString();
     return request<AgendamentoResponse[]>(`/agendamentos${qs ? `?${qs}` : ''}`);
   },
+
+  dashboardResumo: () => request<DashboardResumoResponse>('/dashboard/resumo'),
 
   criarAgendamento: (payload: {
     pacienteId: number;

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ClipboardList,
+  LayoutDashboard,
   MonitorPlay,
   Shield,
   Stethoscope,
@@ -50,6 +51,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const navItems: Array<{ to: string; label: string; icon: React.ReactNode }> = [];
   if (user.perfil === 'ADMIN') {
     navItems.push(
+      { to: '/inicio', label: 'Início', icon: <LayoutDashboard className="h-4 w-4" /> },
       { to: '/admin', label: 'Administração', icon: <Shield className="h-4 w-4" /> },
       { to: '/recepcao', label: 'Recepção & Triagem', icon: <ClipboardList className="h-4 w-4" /> },
       { to: '/medico', label: 'Consultório', icon: <Stethoscope className="h-4 w-4" /> },
@@ -57,11 +59,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   } else if (user.perfil === 'RECEPCAO') {
     navItems.push(
+      { to: '/inicio', label: 'Início', icon: <LayoutDashboard className="h-4 w-4" /> },
       { to: '/recepcao', label: 'Recepção & Triagem', icon: <ClipboardList className="h-4 w-4" /> },
       { to: '/painel-chamada', label: 'Painel de Chamada', icon: <MonitorPlay className="h-4 w-4" /> },
     );
   } else if (user.perfil === 'MEDICO') {
     navItems.push(
+      { to: '/inicio', label: 'Início', icon: <LayoutDashboard className="h-4 w-4" /> },
       { to: '/medico', label: 'Meu Consultório', icon: <Stethoscope className="h-4 w-4" /> },
       { to: '/painel-chamada', label: 'Painel de Chamada', icon: <MonitorPlay className="h-4 w-4" /> },
     );

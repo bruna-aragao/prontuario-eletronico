@@ -9,6 +9,7 @@ import { PainelChamadaPage } from './pages/PainelChamadaPage';
 import { MedicoPage } from './pages/MedicoPage';
 import { PacientePage } from './pages/PacientePage';
 import { AdminPage } from './pages/AdminPage';
+import { InicioPage } from './pages/InicioPage';
 import { HeartbeatLoader } from './components/molecules/HeartbeatLoader';
 import { TermoLgpdModal } from './components/organisms/TermoLgpdModal';
 
@@ -55,6 +56,14 @@ const AppRoutes: React.FC = () => {
       <Route
         path="/trocar-senha"
         element={user ? <TrocarSenhaPage /> : <Navigate to="/login" replace />}
+      />
+      <Route
+        path="/inicio"
+        element={
+          <ProtectedRoute perfisPermitidos={['ADMIN', 'RECEPCAO', 'MEDICO']}>
+            <InicioPage />
+          </ProtectedRoute>
+        }
       />
       <Route
         path="/recepcao"

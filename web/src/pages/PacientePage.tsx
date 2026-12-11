@@ -7,6 +7,7 @@ import type {
   PacienteResponse,
   RegistroResponse,
   SinalHistoricoResponse,
+  StatusAgendamento,
   TipoAgendamento,
   TipoRegistro,
 } from '../types';
@@ -34,6 +35,7 @@ export const PacientePage: React.FC = () => {
   const { user, medicos } = useAuth();
   const [aba, setAba] = useState<'HISTORICO' | 'SINAIS' | 'AGENDA'>('HISTORICO');
   const [filtroTipo, setFiltroTipo] = useState<'TODOS' | TipoRegistro>('TODOS');
+  const [filtroAgenda, setFiltroAgenda] = useState<'TODOS' | StatusAgendamento>('TODOS');
   const [ocultarDados, setOcultarDados] = useState(false);
 
   const [paciente, setPaciente] = useState<PacienteResponse | null>(null);
@@ -64,7 +66,7 @@ export const PacientePage: React.FC = () => {
         api.buscarPaciente(user.pacienteId),
         api.historicoPaciente(user.pacienteId),
         api.sinaisPaciente(user.pacienteId),
-        api.listarAgendamentos(),
+        api.listarAgendamentos({ incluirTodos: true }),
       ]);
       setPaciente(pac);
       setHistorico(hist);
@@ -90,6 +92,11 @@ export const PacientePage: React.FC = () => {
   const historicoFiltrado = useMemo(
     () => (filtroTipo === 'TODOS' ? historico : historico.filter((r) => r.tipo === filtroTipo)),
     [historico, filtroTipo],
+  );
+
+  const agendaFiltrada = useMemo(
+    () => (filtroAgenda === 'TODOS' ? agenda : agenda.filter((a) => a.status === filtroAgenda)),
+    [agenda, filtroAgenda],
   );
 
   const handleAgendar = async (e: React.FormEvent) => {
@@ -485,35 +492,73 @@ export const PacientePage: React.FC = () => {
               </form>
 
               <div className="lg:col-span-7 space-y-3">
-                {agenda.map((a) => (
-                  <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Badge tone={a.tipo === 'CONSULTA' ? 'teal' : 'sky'}>{formatarTipoAgendamento(a.tipo)}</Badge>
-                        <span className="font-bold text-slate-800">{a.descricao}</span>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ['TODOS', `Todos (${agenda.length})`],
+                      ['AGENDADO', 'Ativos'],
+                      ['CONCLUIDO', 'Concluídos'],
+                      ['CANCELADO', 'Cancelados'],
+                    ] as const
+                  ).map(([chave, label]) => (
+                    <button
+                      key={chave}
+                      type="button"
+                      onClick={() => setFiltroAgenda(chave)}
+                      className={`tap-feedback rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                        filtroAgenda === chave
+                          ? 'bg-[#D4EE8B] text-[#08474D] shadow-sm'
+                          : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {agendaFiltrada.length === 0 ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+                    Nenhum agendamento encontrado nesta categoria.
+                  </div>
+                ) : (
+                  agendaFiltrada.map((a) => (
+                    <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Badge tone={a.tipo === 'CONSULTA' ? 'teal' : 'sky'}>{formatarTipoAgendamento(a.tipo)}</Badge>
+                            <span className="font-bold text-slate-800">{a.descricao}</span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {formatarDataHora(a.dataHora)}
+                            {a.medicoNome ? ` · ${a.medicoNome}` : ''}
+                            {a.especialidade ? ` (${a.especialidade})` : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge tone={a.status === 'AGENDADO' ? 'amber' : a.status === 'CONCLUIDO' ? 'emerald' : 'red'}>
+                            {formatarStatusAgendamento(a.status)}
+                          </Badge>
+                          {a.status === 'AGENDADO' && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void api.cancelarAgendamento(a.id).then(carregarTudo)}
+                            >
+                              Cancelar
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {formatarDataHora(a.dataHora)}
-                        {a.medicoNome ? ` · ${a.medicoNome}` : ''}
-                        {a.especialidade ? ` (${a.especialidade})` : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={a.status === 'AGENDADO' ? 'amber' : a.status === 'CONCLUIDO' ? 'emerald' : 'red'}>
-                        {formatarStatusAgendamento(a.status)}
-                      </Badge>
-                      {a.status === 'AGENDADO' && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => void api.cancelarAgendamento(a.id).then(carregarTudo)}
-                        >
-                          Cancelar
-                        </Button>
+                      {a.status === 'AGENDADO' && a.tipo === 'EXAME' && (
+                        <p className="mt-2 rounded-lg bg-sky-50 px-3 py-1.5 text-[11px] text-sky-800">
+                          <i className="bi bi-info-circle mr-1" aria-hidden="true" />
+                          Lembrete de preparo: leve documento com foto e confirme orientações de jejum antes do horário.
+                        </p>
                       )}
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}

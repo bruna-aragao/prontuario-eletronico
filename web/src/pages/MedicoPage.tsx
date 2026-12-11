@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -61,6 +62,8 @@ const InfoCampo: React.FC<{ label: string; valor?: string | null }> = ({ label, 
  */
 export const MedicoPage: React.FC = () => {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const pacienteIdUrl = searchParams.get('pacienteId');
   const [modoLista, setModoLista] = useState<'MINHA_FILA' | 'TODOS'>('MINHA_FILA');
   const [pacientes, setPacientes] = useState<PacienteResponse[]>([]);
   const [triagens, setTriagens] = useState<TriagemResponse[]>([]);
@@ -117,6 +120,13 @@ export const MedicoPage: React.FC = () => {
       setPacientes(pacs);
       setTriagens(tris);
       setAgendamentos(ags);
+      if (pacienteIdUrl) {
+        const alvoUrl = pacs.find((p) => p.id === Number(pacienteIdUrl));
+        if (alvoUrl) {
+          setPacienteSel(alvoUrl);
+          return;
+        }
+      }
       if (!pacienteSel && pacs.length > 0) {
         const primeiroDaFila = tris.find((t) => t.status !== 'FINALIZADO' && t.status !== 'CANCELADO');
         const alvo = primeiroDaFila
@@ -127,7 +137,7 @@ export const MedicoPage: React.FC = () => {
     } finally {
       setCarregando(false);
     }
-  }, [pacienteSel]);
+  }, [pacienteSel, pacienteIdUrl]);
 
   const carregarDadosPaciente = useCallback(async (pac: PacienteResponse) => {
     setTipoSang(pac.tipoSanguineo ?? '');
@@ -654,7 +664,7 @@ export const MedicoPage: React.FC = () => {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-bold text-[#08474D]">Novo Registro no Prontuário</h3>
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
                         {(['ATENDIMENTO', 'RECEITA', 'EXAME'] as const).map((tp) => (
                           <button
                             key={tp}
@@ -670,6 +680,50 @@ export const MedicoPage: React.FC = () => {
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    {/* Atalhos clínicos de produtividade (SOAP e modelos rápidos) */}
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px]">
+                      <span className="font-semibold text-slate-500">Atalhos:</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRegTipo('ATENDIMENTO');
+                          setRegTitulo((t) => t || 'Evolução Ambulatorial (SOAP)');
+                          setRegDetalhe(
+                            'S (Subjetivo - Queixa): \nO (Objetivo - Exame físico): \nA (Avaliação - Hipótese diagnóstica): \nP (Plano - Conduta e orientações): ',
+                          );
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-[#0D5C63] hover:bg-[#E6F2F3]"
+                      >
+                        <i className="bi bi-journal-text mr-1" aria-hidden="true" />
+                        Estrutura SOAP
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRegTipo('RECEITA');
+                          setRegTitulo('Dipirona Sódica 500mg');
+                          setRegDetalhe('Tomar 1 comprimido por via oral a cada 6 horas em caso de dor ou febre, por até 5 dias.');
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        <i className="bi bi-prescription2 mr-1" aria-hidden="true" />
+                        Modelo Sintomático
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrintTipo('SOLICITACAO_EXAMES');
+                          setPrintTitulo('Hemograma Completo, Glicemia de Jejum, HbA1c, Perfil Lipídico, Creatinina');
+                          setPrintDetalhe('Jejum de 8 a 12 horas. Avaliação clínica de rotina.');
+                          setPrintOpen(true);
+                        }}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        <i className="bi bi-file-earmark-medical mr-1" aria-hidden="true" />
+                        Guia de Exames (PDF)
+                      </button>
                     </div>
 
                     {avisosAlergia.length > 0 && (

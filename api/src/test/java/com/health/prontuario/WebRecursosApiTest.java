@@ -294,4 +294,29 @@ class WebRecursosApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].acao", hasItem("ACEITE_TERMO_LGPD")));
     }
+
+    @Test
+    void resumoDashboardInicialPorPerfilEIncluirTodosAgendamentos() throws Exception {
+        // Admin, Recepção e Médico acessam /dashboard/resumo
+        mvc.perform(get("/dashboard/resumo").with(httpBasic("admin", SENHA_INICIAL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.agendaSemanal.length()").value(7))
+                .andExpect(jsonPath("$.totalPacientes").isNumber());
+
+        mvc.perform(get("/dashboard/resumo").with(httpBasic("bruna", SENHA_INICIAL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alertasRecentes").isEmpty());
+
+        mvc.perform(get("/dashboard/resumo").with(httpBasic("arthur", SENHA_INICIAL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.manchesterPorPrioridade").isMap());
+
+        // Paciente não acessa dashboard administrativo/clínico da equipe
+        mvc.perform(get("/dashboard/resumo").with(httpBasic("felipe", SENHA_INICIAL)))
+                .andExpect(status().isForbidden());
+
+        // incluirTodos=true permite listar também agendamentos cancelados/concluídos
+        mvc.perform(get("/agendamentos?incluirTodos=true").with(httpBasic("felipe", SENHA_INICIAL)))
+                .andExpect(status().isOk());
+    }
 }
