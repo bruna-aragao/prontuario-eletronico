@@ -21,18 +21,35 @@ export default {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       keyframes: {
-        ecgPulse: {
-          '0%': { strokeDashoffset: '420' },
-          '100%': { strokeDashoffset: '0' },
+        ecgSweep: {
+          '0%': { strokeDashoffset: '1250' },
+          '100%': { strokeDashoffset: '-1250' },
         },
         fadeInUp: {
-          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        tabEnter: {
+          '0%': { opacity: '0', transform: 'translateY(6px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        popIn: {
+          '0%': { opacity: '0', transform: 'scale(0.96)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        softHighlight: {
+          '0%': { boxShadow: '0 0 0 0 rgba(13, 92, 99, 0.32)' },
+          '70%': { boxShadow: '0 0 0 8px rgba(13, 92, 99, 0)' },
+          '100%': { boxShadow: '0 0 0 0 rgba(13, 92, 99, 0)' },
         },
       },
       animation: {
-        ecg: 'ecgPulse 2.8s linear infinite',
-        fadeInUp: 'fadeInUp 0.25s ease-out',
+        ecg: 'ecgSweep 3.8s linear infinite',
+        ecgSlow: 'ecgSweep 6.4s linear infinite',
+        fadeInUp: 'fadeInUp 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
+        tabEnter: 'tabEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+        popIn: 'popIn 0.16s cubic-bezier(0.22, 1, 0.36, 1)',
+        softHighlight: 'softHighlight 1.6s ease-out infinite',
       },
     },
   },

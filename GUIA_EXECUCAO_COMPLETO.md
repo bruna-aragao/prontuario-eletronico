@@ -1,4 +1,4 @@
-# Guia Completo de Execução e Funcionalidades — VidaPlus Prontuário Eletrônico (Web + API + Desktop)
+# Guia Completo de Execução e Funcionalidades — +saúde Prontuário Eletrônico (Web + API + Desktop)
 
 Este guia descreve como executar a versão **Web (React + TypeScript)**, a **API (Spring Boot)** e o cliente **Desktop (Swing)**, tanto em modo rápido de desenvolvimento (`dev`) quanto em stack completa com **Docker Compose + PostgreSQL 16**.
 
@@ -80,17 +80,19 @@ A senha inicial padrão das contas abaixo é **`senha123`** (configurável por `
 | **Paciente** | `felipe` | Portal do Paciente (histórico sem notas médicas, exames, sinais vitais, agendamento) |
 
 ### Segurança e Fluxos Implementados
+* **Separação de Portais (`Paciente` vs `Funcionário`):** a tela de login possui apenas dois botões de acesso. Caso uma conta de funcionário tente entrar pela aba de paciente (ou um paciente pela aba de funcionário), o sistema bloqueia e orienta qual botão selecionar.
 * **Política de senha forte:** ao criar acessos novos, autocadastrar paciente ou alterar senha, o sistema exige mínimo de 8 caracteres com maiúscula, minúscula, número, símbolo e sem repetir o login.
 * **Troca obrigatória no 1º acesso:** contas criadas pela Recepção ou Administrador são redirecionadas automaticamente para definição de nova senha pessoal antes de acessar o restante do sistema.
-* **Esqueci minha senha:** disponível na tela de login e dentro do modal **Perfil & Senha** (gera código temporário de 15 minutos validado por e-mail/CPF cadastrado; em demonstração, o código também aparece nas notificações do `admin`).
-* **Painel TV com Voz (`/painel-chamada`):** atualização automática a cada 4 segundos com campainha sonora (Web Audio API) e leitura por voz em português (Web Speech API).
+* **Esqueci minha senha:** disponível na tela de login e dentro do modal **Minha Conta** (gera código temporário de 15 minutos validado por e-mail/CPF cadastrado).
+* **Dados Completos do Paciente para o Médico:** no consultório, o médico conta com a aba **Dados do Paciente** com identificação SUS, endereço, contatos, filiação e histórico clínico basal.
+* **Painel TV com Voz (`/painel-chamada`):** atualização automática em tempo real com campainha sonora (Web Audio API) e leitura por voz em português (Web Speech API).
 * **Documentos Imprimíveis / PDF:** receituários, atestados médicos, relatórios clínicos e relatórios gerenciais via `Imprimir / Salvar PDF`.
 
 ---
 
 ## 5. Executar Verificações e Testes Automatizados
 
-* **Backend API (53 testes) + Desktop (64 testes):**
+* **Backend API (54 testes) + Desktop (64 testes):**
   ```bash
   cd /Users/artur/Downloads/prontuario-eletronico
   ./mvnw test

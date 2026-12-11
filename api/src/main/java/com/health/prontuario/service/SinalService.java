@@ -18,6 +18,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Serviço responsável por registrar sinais vitais (pressão, temperatura, saturação, IMC)
+ * e executar automaticamente as regras clínicas que geram alertas de risco.
+ */
 @Service
 public class SinalService {
 

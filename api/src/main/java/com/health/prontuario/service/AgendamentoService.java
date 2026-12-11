@@ -24,6 +24,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Serviço que gerencia consultas e exames agendados.
+ * Separa a fila por médico logado, bloqueia agendamentos no passado e envia
+ * notificações automáticas quando há marcação ou cancelamento.
+ */
 @Service
 public class AgendamentoService {
 

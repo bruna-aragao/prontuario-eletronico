@@ -1,4 +1,4 @@
-# Arquitetura, Estrutura de Arquivos, Classes e POO — VidaPlus Prontuário Eletrônico
+# Arquitetura, Estrutura de Arquivos, Classes e POO — +saúde Prontuário Eletrônico
 
 Este documento explica como o sistema está organizado entre as branches **`main`** e **`versao-web`**, detalha toda a arquitetura em camadas, cataloga os diretórios e classes principais (`api/`, `web/` e `desktop/`), demonstra como **Programação Orientada a Objetos (POO)** é aplicada no código real e traz o guia rápido de execução.
 
@@ -122,7 +122,7 @@ prontuario-eletronico/
   * `JwtService` & `JwtAuthFilter`: geração e validação de tokens HMAC-SHA256 com Java puro (sem dependência externa de JWT), expiração de 8 horas.
   * `TrocaSenhaFilter`: impede acesso às rotas do sistema antes de redefinir a senha provisória no 1º acesso.
   * `RateLimitFilter`: proteção contra força bruta por IP real (`20/min` em `/auth/login`, `10/min` em recuperação de senha, `30/min` em autocadastro, `120/min` em `/me`).
-  * `UsuariosIniciais` & `DadosIniciais` (`@Profile("dev")`): criam os 6 usuários iniciais (`admin`, `bruna`, `arthur`, `dra.helena`, `dr.carlos`, `felipe`), 20 pacientes com campos SUS, 100 sinais vitais simulados, casos clínicos e 3 pré-triagens.
+  * `UsuariosIniciais` (`@Profile("dev")` ou seed inicial) & `DadosIniciais` (`@ConditionalOnProperty("app.seed.demo")`): criam os 6 usuários iniciais (`admin`, `bruna`, `arthur`, `dra.helena`, `dr.carlos`, `felipe`), 20 pacientes com campos SUS, 100 sinais vitais simulados, casos clínicos e 3 pré-triagens.
 
 * **`model/` (Entidades JPA e Enums)**
   * `Usuario` & `PerfilUsuario` (`ADMIN`, `RECEPCAO`, `MEDICO`, `PACIENTE`).
@@ -156,15 +156,15 @@ prontuario-eletronico/
   * `RegraAlerta`, `ResultadoAlerta`, `RegraLimitesVitais`, `RegraFebreComTaquicardia`, `RegraPressaoArterial`.
   * `ValidadorAnexo`: valida assinaturas reais de arquivo (PDF `%PDF`, PNG, JPEG) e limite de tamanho.
   * `FonteLeituras`, `MonitorSimulado`: abstração de monitor multiparamétrico.
-  * `GlobalExceptionHandler`, `ErroResponse`, `RecursoNaoEncontradoException`, `ChaveCriptografiaException`.
+  * `GlobalExceptionHandler`, `ErroResponse`, `RecursoNaoEncontradoException`, `PortalAcessoException`, `ChaveCriptografiaException`.
 
 ### 4.2 Frontend Web (`web/src/` — Atomic Design)
 
-* **Átomos (`components/atoms/`):** `Button.tsx`, `Badge.tsx` (`Badge` e `ManchesterBadge`), `PasswordStrengthMeter.tsx`.
-* **Moléculas (`components/molecules/`):** `Modal.tsx`, `NotificationBell.tsx`, `EcgHeroAnimation.tsx`, `SparklineChart.tsx`.
+* **Átomos (`components/atoms/`):** `Button.tsx` (com feedback tátil ao clique), `Badge.tsx` (`Badge` e `ManchesterBadge`), `PasswordStrengthMeter.tsx`.
+* **Moléculas (`components/molecules/`):** `Modal.tsx`, `NotificationBell.tsx`, `SparklineChart.tsx`.
 * **Organismos (`components/organisms/`):** `PacienteSusModal.tsx` (3 abas SUS + ViaCEP), `PerfilSecurityModal.tsx` (dados, senha e esqueci senha interno), `PrintableDocumentModal.tsx` (receita, atestado, relatório clínico e gerencial com `@media print`).
-* **Templates (`components/templates/`):** `AppShell.tsx` (navegação dinâmica por perfil + sino de notificações).
-* **Páginas (`pages/`):** `LoginPage.tsx`, `TrocarSenhaPage.tsx`, `RecepcaoPage.tsx`, `PainelChamadaPage.tsx` (Web Speech API `pt-BR` + Web Audio API), `MedicoPage.tsx` (fila isolada + alerta de alergia cruzada via `alergias.ts`), `PacientePage.tsx`, `AdminPage.tsx`.
+* **Templates (`components/templates/`):** `AppShell.tsx` (navbar institucional limpo `+saúde` com navegação por perfil e sino) e `AuthLayout.tsx` (fundo verde-petróleo com animação contínua de batimento cardíaco ECG).
+* **Páginas (`pages/`):** `LoginPage.tsx` (seletor exclusivo `Paciente` | `Funcionário` com bloqueio cruzado), `TrocarSenhaPage.tsx`, `RecepcaoPage.tsx`, `PainelChamadaPage.tsx` (Web Speech API `pt-BR` + Web Audio API), `MedicoPage.tsx` (fila isolada, aba `Dados do Paciente` e alerta de alergia cruzada via `alergias.ts`), `PacientePage.tsx`, `AdminPage.tsx`.
 
 ### 4.3 Cliente Desktop (`desktop/src/main/java/com/health/prontuario/`)
 

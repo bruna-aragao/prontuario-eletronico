@@ -16,13 +16,15 @@ import type {
   SinalHistoricoResponse,
   StatusAgendamento,
   StatusTriagem,
+  TipoAcesso,
   TipoAgendamento,
   TipoRegistro,
   TriagemResponse,
   UsuarioAdminResponse,
 } from '../types';
 
-const TOKEN_KEY = 'vidaplus_jwt_token';
+/** Chave usada no armazenamento local do navegador para guardar o token JWT da sessão atual. */
+const TOKEN_KEY = 'maissaude_jwt_token';
 const BASE_URL = '/api';
 
 export class ApiError extends Error {
@@ -83,11 +85,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  // Auth & Perfil
-  login: (login: string, senha: string) =>
+  // Autenticação e perfil do usuário logado
+  login: (login: string, senha: string, tipoAcesso?: TipoAcesso) =>
     request<LoginResponse>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ login, senha }),
+      body: JSON.stringify({ login, senha, tipoAcesso }),
     }),
 
   autocadastrarPaciente: (payload: {

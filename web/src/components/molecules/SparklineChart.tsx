@@ -7,6 +7,10 @@ interface SparklineChartProps {
   cor?: string;
 }
 
+/**
+ * Mini gráfico de linha em SVG puro para acompanhar a evolução de um sinal vital
+ * (frequência cardíaca, saturação, temperatura ou IMC) ao longo das medições.
+ */
 export const SparklineChart: React.FC<SparklineChartProps> = ({
   titulo,
   unidade,

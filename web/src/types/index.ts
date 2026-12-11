@@ -1,4 +1,5 @@
 export type PerfilUsuario = 'ADMIN' | 'RECEPCAO' | 'MEDICO' | 'PACIENTE';
+export type TipoAcesso = 'PACIENTE' | 'FUNCIONARIO';
 
 export type TipoAgendamento = 'CONSULTA' | 'EXAME';
 export type StatusAgendamento = 'AGENDADO' | 'CONCLUIDO' | 'CANCELADO';

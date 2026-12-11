@@ -19,6 +19,10 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Serviço de pré-triagem clínica seguindo o Protocolo de Manchester.
+ * Controla a ordem de atendimento por gravidade/horário e atualiza o Painel de Chamada.
+ */
 @Service
 public class TriagemService {
 

@@ -70,7 +70,7 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
               key={val}
               type="button"
               onClick={() => setTipo(val)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`tap-feedback rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 tipo === val
                   ? 'bg-[#0D5C63] text-white'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
@@ -140,7 +140,7 @@ export const PrintableDocumentModal: React.FC<PrintableDocumentModalProps> = ({
       <div className="print-document rounded-xl border border-slate-300 bg-white p-8 text-slate-900 shadow-sm">
         <div className="flex items-start justify-between border-b-2 border-[#0D5C63] pb-4">
           <div>
-            <h2 className="text-xl font-bold text-[#08474D]">VidaPlus Saúde — Unidade Integrada</h2>
+            <h2 className="text-xl font-bold text-[#08474D]">+saúde — Unidade Integrada</h2>
             <p className="text-xs text-slate-500">Prontuário Eletrônico Padrão SUS · Documento Oficial</p>
           </div>
           <div className="text-right text-xs text-slate-600">

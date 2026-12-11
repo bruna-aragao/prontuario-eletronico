@@ -1,25 +1,37 @@
 import React, { useState } from 'react';
-import { KeyRound, LogIn, Shield, Stethoscope, UserCircle2, UserPlus, ClipboardList } from 'lucide-react';
+import { ArrowRightLeft, BriefcaseMedical, KeyRound, LogIn, UserCircle2, UserPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import type { PerfilUsuario } from '../types';
+import type { PerfilUsuario, TipoAcesso } from '../types';
 import { Button } from '../components/atoms/Button';
 import { PasswordStrengthMeter } from '../components/atoms/PasswordStrengthMeter';
 import { Modal } from '../components/molecules/Modal';
+import { AuthLayout } from '../components/templates/AuthLayout';
 import { validarForcaSenha } from '../utils/formatters';
 
-const PERFIS: Array<{
-  perfil: PerfilUsuario;
+/** Opções principais da tela de login: apenas acesso de Paciente ou Funcionário. */
+const PORTAIS_ACESSO: Array<{
+  tipo: TipoAcesso;
   titulo: string;
+  subtitulo: string;
   icon: React.ReactNode;
 }> = [
-  { perfil: 'PACIENTE', titulo: 'Paciente', icon: <UserCircle2 className="h-4 w-4" /> },
-  { perfil: 'RECEPCAO', titulo: 'Recepção', icon: <ClipboardList className="h-4 w-4" /> },
-  { perfil: 'MEDICO', titulo: 'Médico(a)', icon: <Stethoscope className="h-4 w-4" /> },
-  { perfil: 'ADMIN', titulo: 'Admin', icon: <Shield className="h-4 w-4" /> },
+  {
+    tipo: 'PACIENTE',
+    titulo: 'Paciente',
+    subtitulo: 'Consultas, exames e receitas',
+    icon: <UserCircle2 className="h-4 w-4" />,
+  },
+  {
+    tipo: 'FUNCIONARIO',
+    titulo: 'Funcionário',
+    subtitulo: 'Médico, recepção e admin',
+    icon: <BriefcaseMedical className="h-4 w-4" />,
+  },
 ];
 
+/** Retorna a rota inicial do sistema de acordo com o perfil autenticado pela API. */
 export function rotaInicialPerfil(perfil: PerfilUsuario): string {
   switch (perfil) {
     case 'ADMIN':
@@ -33,17 +45,22 @@ export function rotaInicialPerfil(perfil: PerfilUsuario): string {
   }
 }
 
+/**
+ * Tela inicial de autenticação do sistema +saúde.
+ * Separa o acesso entre Paciente e Funcionário, exibindo mensagem orientativa caso
+ * um perfil tente acessar pelo botão incompatível.
+ */
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [perfilSelecionado, setPerfilSelecionado] = useState<PerfilUsuario>('PACIENTE');
+  const [tipoAcesso, setTipoAcesso] = useState<TipoAcesso>('PACIENTE');
   const [username, setUsername] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
 
-  // Modal autocadastro paciente
+  // Estado do modal de autocadastro exclusivo para pacientes
   const [cadastroOpen, setCadastroOpen] = useState(false);
   const [cadNome, setCadNome] = useState('');
   const [cadNasc, setCadNasc] = useState('');
@@ -54,7 +71,7 @@ export const LoginPage: React.FC = () => {
   const [cadErro, setCadErro] = useState<string | null>(null);
   const [cadSalvando, setCadSalvando] = useState(false);
 
-  // Modal esqueci senha
+  // Estado do modal de recuperação de senha em duas etapas
   const [recOpen, setRecOpen] = useState(false);
   const [recLogin, setRecLogin] = useState('');
   const [recDado, setRecDado] = useState('');
@@ -65,12 +82,19 @@ export const LoginPage: React.FC = () => {
   const [recErro, setRecErro] = useState<string | null>(null);
   const [recLoading, setRecLoading] = useState(false);
 
+  /** Alterna o botão de acesso (Paciente/Funcionário) e limpa avisos anteriores. */
+  const selecionarPortal = (tipo: TipoAcesso) => {
+    setTipoAcesso(tipo);
+    setErro(null);
+  };
+
+  /** Envia as credenciais junto ao portal selecionado para validação no backend. */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro(null);
     setEntrando(true);
     try {
-      const me = await login(username.trim(), senha);
+      const me = await login(username.trim(), senha, tipoAcesso);
       if (me.precisaTrocarSenha) {
         navigate('/trocar-senha');
       } else {
@@ -83,6 +107,7 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  /** Cria uma conta nova apenas com perfil de paciente e autentica em seguida. */
   const handleAutocadastro = async (e: React.FormEvent) => {
     e.preventDefault();
     setCadErro(null);
@@ -101,7 +126,7 @@ export const LoginPage: React.FC = () => {
         login: cadLogin,
         senha: cadSenha,
       });
-      const me = await login(cadLogin, cadSenha);
+      const me = await login(cadLogin, cadSenha, 'PACIENTE');
       setCadastroOpen(false);
       navigate(rotaInicialPerfil(me.perfil));
     } catch (err) {
@@ -149,144 +174,166 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const portalSugeridoPorErro: TipoAcesso | null = erro?.includes('botão "Funcionário"')
+    ? 'FUNCIONARIO'
+    : erro?.includes('botão "Paciente"')
+      ? 'PACIENTE'
+      : null;
+
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-gradient-to-br from-[#063A3F] via-[#08474D] to-[#0D5C63]">
-      <div className="h-1.5 w-full bg-[#D4EE8B]" />
-
-      {/* Traçado ECG institucional sutil ao fundo */}
-      <svg
-        viewBox="0 0 1200 180"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-44 w-full opacity-[0.09]"
-      >
-        <path
-          d="M 0 95 L 180 95 L 210 68 L 235 95 L 285 95 L 305 128 L 330 22 L 355 152 L 380 95 L 540 95 L 570 68 L 595 95 L 645 95 L 665 128 L 690 22 L 715 152 L 740 95 L 920 95 L 950 68 L 975 95 L 1025 95 L 1045 128 L 1070 22 L 1095 152 L 1120 95 L 1200 95"
-          fill="none"
-          stroke="#D4EE8B"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-lg sm:p-8">
-          <div className="mb-6 flex items-center gap-3.5 border-b border-slate-100 pb-5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0D5C63] shadow-sm">
-              <svg viewBox="0 0 32 32" className="h-6 w-6">
-                <rect x="13" y="5" width="6" height="22" rx="1.5" fill="#D4EE8B" />
-                <rect x="5" y="13" width="22" height="6" rx="1.5" fill="#D4EE8B" />
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#08474D]">VidaPlus Saúde</h1>
-              <p className="text-xs text-slate-500">Sistema Integrado de Prontuário Eletrônico</p>
-            </div>
+    <AuthLayout>
+      <div className="animate-fadeInUp w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl sm:p-8">
+        {/* Marca tipográfica +saúde */}
+        <div className="mb-6 border-b border-slate-100 pb-5">
+          <div className="flex items-center gap-1.5">
+            <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden="true">
+              <rect x="9.5" y="2" width="5" height="20" rx="1.2" fill="#0D5C63" />
+              <rect x="2" y="9.5" width="20" height="5" rx="1.2" fill="#0D5C63" />
+            </svg>
+            <h1 className="text-[26px] font-bold leading-none tracking-[-0.03em] text-[#08474D]">
+              saúde
+            </h1>
           </div>
+          <p className="mt-1.5 text-xs text-slate-500">
+            Sistema Integrado de Prontuário Eletrônico
+          </p>
+        </div>
 
-          <div className="mb-5">
-            <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Perfil de acesso
-            </span>
-            <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-slate-100 p-1">
-              {PERFIS.map((item) => {
-                const ativo = perfilSelecionado === item.perfil;
-                return (
-                  <button
-                    key={item.perfil}
-                    type="button"
-                    onClick={() => setPerfilSelecionado(item.perfil)}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-[11px] font-semibold transition ${
-                      ativo
-                        ? 'bg-[#0D5C63] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+        {/* Seletor exclusivo de dois modos: Paciente ou Funcionário */}
+        <div className="mb-5">
+          <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Tipo de acesso
+          </span>
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5" role="tablist">
+            {PORTAIS_ACESSO.map((item) => {
+              const ativo = tipoAcesso === item.tipo;
+              return (
+                <button
+                  key={item.tipo}
+                  type="button"
+                  role="tab"
+                  aria-selected={ativo}
+                  onClick={() => selecionarPortal(item.tipo)}
+                  className={`tap-feedback flex flex-col items-start rounded-lg px-3 py-2.5 text-left ${
+                    ativo
+                      ? 'bg-[#0D5C63] text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-white/80 hover:text-slate-900'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-xs font-semibold">
+                    {item.icon}
+                    {item.titulo}
+                  </span>
+                  <span
+                    className={`mt-0.5 text-[10px] ${
+                      ativo ? 'text-teal-100' : 'text-slate-400'
                     }`}
                   >
-                    {item.icon}
-                    <span>{item.titulo}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {erro && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-              {erro}
-            </div>
-          )}
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Usuário</label>
-              <input
-                required
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Informe seu usuário ou matrícula"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
-              />
-            </div>
-
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700">Senha</label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRecOpen(true);
-                    setRecEtapa('SOLICITAR');
-                    setRecLogin(username);
-                    setRecErro(null);
-                    setRecMsg(null);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C63] hover:underline"
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  Esqueci minha senha
+                    {item.subtitulo}
+                  </span>
                 </button>
-              </div>
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="Digite sua senha"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
-              />
-            </div>
-
-            <Button type="submit" size="lg" className="w-full" loading={entrando}>
-              <LogIn className="h-4 w-4" />
-              Entrar como {PERFIS.find((p) => p.perfil === perfilSelecionado)?.titulo}
-            </Button>
-          </form>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-            <span className="text-xs text-slate-500">Primeiro acesso do paciente?</span>
-            <Button type="button" variant="lime" size="sm" onClick={() => setCadastroOpen(true)}>
-              <UserPlus className="h-4 w-4" />
-              Criar conta de paciente
-            </Button>
+              );
+            })}
           </div>
         </div>
-      </main>
 
-      <footer className="relative z-10 pb-4 text-center text-[11px] text-teal-100/80">
-        VidaPlus Saúde · Atendimento Clínico Integrado
-      </footer>
+        {erro && (
+          <div
+            role="alert"
+            className="animate-popIn mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
+          >
+            <p>{erro}</p>
+            {portalSugeridoPorErro && (
+              <button
+                type="button"
+                onClick={() => selecionarPortal(portalSugeridoPorErro)}
+                className="tap-feedback mt-2 inline-flex items-center gap-1 rounded-md border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#08474D] hover:bg-slate-50"
+              >
+                <ArrowRightLeft className="h-3 w-3" />
+                Trocar para {portalSugeridoPorErro === 'FUNCIONARIO' ? 'Funcionário' : 'Paciente'}
+              </button>
+            )}
+          </div>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">Usuário</label>
+            <input
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Informe seu usuário ou matrícula"
+              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 transition-colors focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
+            />
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-700">Senha</label>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecOpen(true);
+                  setRecEtapa('SOLICITAR');
+                  setRecLogin(username);
+                  setRecErro(null);
+                  setRecMsg(null);
+                }}
+                className="tap-feedback inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C63] hover:underline"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                Esqueci minha senha
+              </button>
+            </div>
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              placeholder="Digite sua senha"
+              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 transition-colors focus:border-[#0D5C63] focus:outline-none focus:ring-2 focus:ring-[#0D5C63]/20"
+            />
+          </div>
+
+          <Button type="submit" size="lg" className="w-full" loading={entrando}>
+            <LogIn className="h-4 w-4" />
+            {tipoAcesso === 'PACIENTE' ? 'Entrar como Paciente' : 'Entrar como Funcionário'}
+          </Button>
+        </form>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+          {tipoAcesso === 'PACIENTE' ? (
+            <>
+              <span className="text-xs text-slate-500">Primeiro acesso do paciente?</span>
+              <Button type="button" variant="lime" size="sm" onClick={() => setCadastroOpen(true)}>
+                <UserPlus className="h-4 w-4" />
+                Criar conta de paciente
+              </Button>
+            </>
+          ) : (
+            <p className="w-full text-center text-[11px] text-slate-500">
+              Acesso exclusivo para médicos, recepção e administração da unidade.
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* Modal Autocadastro Paciente */}
       <Modal
         open={cadastroOpen}
         onClose={() => setCadastroOpen(false)}
         title="Criar Conta no Portal do Paciente"
-        subtitle="Cadastro exclusivo para pacientes. Acessos profissionais são liberados pela administração."
+        subtitle="Cadastro exclusivo para pacientes. Contas de funcionários são criadas pela administração."
         maxWidth="max-w-lg"
       >
-        {cadErro && <div className="mb-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{cadErro}</div>}
+        {cadErro && (
+          <div className="animate-popIn mb-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">
+            {cadErro}
+          </div>
+        )}
         <form onSubmit={handleAutocadastro} className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">Nome completo *</label>
@@ -367,8 +414,16 @@ export const LoginPage: React.FC = () => {
         subtitle="Informe seu usuário e confirme seu e-mail ou CPF cadastrado para receber um código de verificação."
         maxWidth="max-w-md"
       >
-        {recErro && <div className="mb-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">{recErro}</div>}
-        {recMsg && <div className="mb-3 rounded-lg bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{recMsg}</div>}
+        {recErro && (
+          <div className="animate-popIn mb-3 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700">
+            {recErro}
+          </div>
+        )}
+        {recMsg && (
+          <div className="animate-popIn mb-3 rounded-lg bg-emerald-50 p-3 text-xs font-medium text-emerald-700">
+            {recMsg}
+          </div>
+        )}
 
         {recEtapa === 'SOLICITAR' ? (
           <form onSubmit={handleSolicitarCodigo} className="space-y-3">
@@ -395,7 +450,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRecEtapa('REDEFINIR')}
-                className="text-xs font-semibold text-[#0D5C63] hover:underline"
+                className="tap-feedback text-xs font-semibold text-[#0D5C63] hover:underline"
               >
                 Já possuo um código
               </button>
@@ -440,7 +495,7 @@ export const LoginPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRecEtapa('SOLICITAR')}
-                className="text-xs font-semibold text-slate-600 hover:underline"
+                className="tap-feedback text-xs font-semibold text-slate-600 hover:underline"
               >
                 Voltar
               </button>
@@ -451,6 +506,6 @@ export const LoginPage: React.FC = () => {
           </form>
         )}
       </Modal>
-    </div>
+    </AuthLayout>
   );
 };

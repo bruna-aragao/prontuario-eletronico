@@ -16,6 +16,11 @@ import { PasswordStrengthMeter } from '../components/atoms/PasswordStrengthMeter
 import { PrintableDocumentModal } from '../components/organisms/PrintableDocumentModal';
 import { formatarDataHora, validarForcaSenha } from '../utils/formatters';
 
+/**
+ * Painel do Administrador (+saúde).
+ * Permite acompanhar indicadores em tempo real, gerenciar contas da equipe e pacientes,
+ * redefinir senhas temporárias e consultar a trilha de auditoria do sistema.
+ */
 export const AdminPage: React.FC = () => {
   const { user } = useAuth();
   const [aba, setAba] = useState<'USUARIOS' | 'AUDITORIA'>('USUARIOS');
@@ -129,8 +134,8 @@ export const AdminPage: React.FC = () => {
         </div>
       </div>
 
-      {erro && <div className="mb-4 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{erro}</div>}
-      {sucesso && <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{sucesso}</div>}
+      {erro && <div className="animate-popIn mb-4 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{erro}</div>}
+      {sucesso && <div className="animate-popIn mb-4 rounded-xl bg-emerald-50 p-3 text-xs font-medium text-emerald-700">{sucesso}</div>}
 
       {/* KPIs */}
       {dash && (
@@ -158,8 +163,8 @@ export const AdminPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setAba('USUARIOS')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
-            aba === 'USUARIOS' ? 'bg-[#0D5C63] text-white' : 'border border-slate-200 bg-white text-slate-600'
+          className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+            aba === 'USUARIOS' ? 'bg-[#0D5C63] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
           <Users className="h-4 w-4" /> Usuários ({usuarios.length})
@@ -167,8 +172,8 @@ export const AdminPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setAba('AUDITORIA')}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
-            aba === 'AUDITORIA' ? 'bg-[#0D5C63] text-white' : 'border border-slate-200 bg-white text-slate-600'
+          className={`tap-feedback inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+            aba === 'AUDITORIA' ? 'bg-[#0D5C63] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
           <ShieldCheck className="h-4 w-4" /> Auditoria de Acessos ({auditoria.length})
@@ -176,7 +181,7 @@ export const AdminPage: React.FC = () => {
       </div>
 
       {aba === 'USUARIOS' && (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div key="aba-usuarios" className="animate-tabEnter overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
@@ -226,7 +231,7 @@ export const AdminPage: React.FC = () => {
       )}
 
       {aba === 'AUDITORIA' && (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div key="aba-auditoria" className="animate-tabEnter overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">

@@ -12,6 +12,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Serviço responsável pelos registros do prontuário médico (evoluções, receitas e exames).
+ * Aplica criptografia AES-256 nas anotações restritas do médico e nos arquivos de exames,
+ * garantindo que pacientes não visualizem notas internas da equipe.
+ */
 @Service
 public class RegistroService {
 

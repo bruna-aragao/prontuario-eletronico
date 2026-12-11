@@ -8,6 +8,7 @@ import com.health.prontuario.dto.PerfilUpdateRequest;
 import com.health.prontuario.dto.UsuarioAdminResponse;
 import com.health.prontuario.dto.UsuarioRequest;
 import com.health.prontuario.dto.UsuarioResponse;
+import com.health.prontuario.exception.PortalAcessoException;
 import com.health.prontuario.exception.RecursoNaoEncontradoException;
 import com.health.prontuario.model.Paciente;
 import com.health.prontuario.model.PerfilUsuario;
@@ -123,8 +124,18 @@ public class UsuarioService {
         return usuarios.save(u);
     }
 
+    /** Autenticação padrão sem restrição de portal (mantida para compatibilidade de testes legados). */
     @Transactional(readOnly = true)
     public MeResponse autenticar(String login, String senha) {
+        return autenticar(login, senha, null);
+    }
+
+    /**
+     * Valida login, situação ativa da conta e senha com BCrypt.
+     * Após validar as credenciais, verifica se a conta pertence ao portal escolhido (Paciente ou Funcionário).
+     */
+    @Transactional(readOnly = true)
+    public MeResponse autenticar(String login, String senha, String tipoAcesso) {
         String norm = Usuario.normalizar(login);
         Usuario u = usuarios.findByLogin(norm)
                 .orElseThrow(() -> new BadCredentialsException("Usuário ou senha inválidos."));
@@ -134,10 +145,30 @@ public class UsuarioService {
         if (!encoder.matches(senha, u.getSenhaHash())) {
             throw new BadCredentialsException("Usuário ou senha inválidos.");
         }
+        validarPortalAcesso(u.getPerfil(), tipoAcesso);
         Paciente p = u.getPerfil() == PerfilUsuario.PACIENTE
                 ? pacientes.findByUsuario(u.getLogin()).orElse(null)
                 : null;
         return montarMeResponse(u, p);
+    }
+
+    /**
+     * Impede que uma conta de funcionário entre pela aba de paciente e vice-versa,
+     * exibindo uma orientação clara sobre qual botão selecionar.
+     */
+    private static void validarPortalAcesso(PerfilUsuario perfilReal, String tipoAcesso) {
+        if (tipoAcesso == null || tipoAcesso.isBlank()) {
+            return;
+        }
+        String portal = tipoAcesso.trim().toUpperCase(java.util.Locale.ROOT);
+        if ("PACIENTE".equals(portal) && perfilReal != PerfilUsuario.PACIENTE) {
+            throw new PortalAcessoException(
+                    "Este é um acesso de funcionário (médico, recepção ou administração). Para acessar, clique no botão \"Funcionário\".");
+        }
+        if ("FUNCIONARIO".equals(portal) && perfilReal == PerfilUsuario.PACIENTE) {
+            throw new PortalAcessoException(
+                    "Este acesso é exclusivo para pacientes. Para entrar no seu portal, clique no botão \"Paciente\".");
+        }
     }
 
     @Transactional(readOnly = true)

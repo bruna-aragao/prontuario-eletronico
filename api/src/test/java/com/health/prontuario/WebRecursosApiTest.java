@@ -235,4 +235,44 @@ class WebRecursosApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].login", hasItem("dra.helena")));
     }
+
+    @Test
+    void bloqueiaLoginCruzadoEntrePortalPacienteEFuncionario() throws Exception {
+        // Funcionários (médico, recepção, admin) tentando logar com botão Paciente devem ser orientados a usar Funcionário
+        for (String funcionario : new String[] {"arthur", "bruna", "admin"}) {
+            mvc.perform(post("/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"login\":\"" + funcionario + "\",\"senha\":\"" + SENHA_INICIAL + "\",\"tipoAcesso\":\"PACIENTE\"}"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.mensagem").value(containsString("acesso de funcionário")))
+                    .andExpect(jsonPath("$.mensagem").value(containsString("Funcionário")));
+
+            // Acesso pelo botão Funcionário deve funcionar normalmente
+            mvc.perform(post("/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"login\":\"" + funcionario + "\",\"senha\":\"" + SENHA_INICIAL + "\",\"tipoAcesso\":\"FUNCIONARIO\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token").isNotEmpty());
+        }
+
+        // Senha incorreta não deve vazar a informação de que a conta pertence a um funcionário
+        mvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"arthur\",\"senha\":\"errada123\",\"tipoAcesso\":\"PACIENTE\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // Paciente tentando logar pelo botão Funcionário deve ser orientado a clicar em Paciente
+        mvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"felipe\",\"senha\":\"" + SENHA_INICIAL + "\",\"tipoAcesso\":\"FUNCIONARIO\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.mensagem").value(containsString("Paciente")));
+
+        // Paciente entrando pelo botão Paciente deve acessar normalmente
+        mvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"login\":\"felipe\",\"senha\":\"" + SENHA_INICIAL + "\",\"tipoAcesso\":\"PACIENTE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuario.perfil").value("PACIENTE"));
+    }
 }

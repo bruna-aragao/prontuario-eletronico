@@ -31,6 +31,11 @@ import { PacienteSusModal } from '../components/organisms/PacienteSusModal';
 import { PrintableDocumentModal } from '../components/organisms/PrintableDocumentModal';
 import { calcularIdade, formatarData, formatarDataHora, iniciaisNome, validarForcaSenha } from '../utils/formatters';
 
+/**
+ * Painel da Recepção e Pré-Triagem (+saúde).
+ * Centraliza o cadastro completo de pacientes (padrão SUS), criação de acesso Web com troca
+ * obrigatória de senha, classificação de risco de Manchester, chamada no painel e gestão de agenda.
+ */
 export const RecepcaoPage: React.FC = () => {
   const { user, medicos } = useAuth();
   const [aba, setAba] = useState<'PACIENTES' | 'TRIAGEM' | 'AGENDA'>('PACIENTES');
@@ -280,15 +285,15 @@ export const RecepcaoPage: React.FC = () => {
       </div>
 
       {erro && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           <span>{erro}</span>
-          <button type="button" onClick={() => setErro(null)} className="font-bold">✕</button>
+          <button type="button" onClick={() => setErro(null)} className="tap-feedback font-bold">✕</button>
         </div>
       )}
       {sucesso && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
           <span>{sucesso}</span>
-          <button type="button" onClick={() => setSucesso(null)} className="font-bold">✕</button>
+          <button type="button" onClick={() => setSucesso(null)} className="tap-feedback font-bold">✕</button>
         </div>
       )}
 
@@ -305,7 +310,7 @@ export const RecepcaoPage: React.FC = () => {
             key={key}
             type="button"
             onClick={() => setAba(key)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+            className={`tap-feedback rounded-xl px-4 py-2 text-xs font-bold ${
               aba === key
                 ? 'bg-[#0D5C63] text-white shadow-sm'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -318,7 +323,7 @@ export const RecepcaoPage: React.FC = () => {
 
       {/* ABA PACIENTES */}
       {aba === 'PACIENTES' && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div key="aba-pacientes" className="animate-tabEnter rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <form onSubmit={handleBuscarPacientes} className="flex flex-1 gap-2 min-w-[260px]">
               <div className="relative flex-1">
@@ -449,7 +454,7 @@ export const RecepcaoPage: React.FC = () => {
 
       {/* ABA PRÉ-TRIAGEM & CHAMADA */}
       {aba === 'TRIAGEM' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div key="aba-triagem" className="animate-tabEnter grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleRegistrarTriagem}
             className="lg:col-span-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -636,7 +641,7 @@ export const RecepcaoPage: React.FC = () => {
 
       {/* ABA AGENDA */}
       {aba === 'AGENDA' && (
-        <div className="space-y-5">
+        <div key="aba-agenda" className="animate-tabEnter space-y-5">
           <form
             onSubmit={handleCriarAgendamento}
             className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-6"

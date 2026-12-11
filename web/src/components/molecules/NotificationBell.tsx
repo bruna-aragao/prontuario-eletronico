@@ -5,6 +5,10 @@ import { api } from '../../services/api';
 import type { Notificacao } from '../../types';
 import { formatarDataHora } from '../../utils/formatters';
 
+/**
+ * Sino da central de notificações localizado na barra superior.
+ * Atualiza automaticamente a contagem de avisos não lidos a cada 15 segundos.
+ */
 export const NotificationBell: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notificacao[]>([]);
@@ -17,7 +21,7 @@ export const NotificationBell: React.FC = () => {
       setItems(lista);
       setUnread(cont.total);
     } catch {
-      // silencia falhas pontuais de polling
+      // Mantém estado atual caso ocorra oscilação momentânea de rede
     }
   }, []);
 
@@ -51,12 +55,13 @@ export const NotificationBell: React.FC = () => {
           setOpen((v) => !v);
           if (!open) void carregar();
         }}
-        className="relative rounded-xl border border-white/15 bg-white/10 p-2 text-white transition hover:bg-white/20"
+        className="tap-feedback relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0D5C63]"
         title="Notificações"
+        aria-label="Abrir notificações"
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#D4EE8B] px-1 text-[11px] font-bold text-[#08474D]">
+          <span className="animate-popIn absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0D5C63] px-1 text-[10px] font-bold text-white ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -65,7 +70,7 @@ export const NotificationBell: React.FC = () => {
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="animate-fadeInUp absolute right-0 z-40 mt-2 w-80 sm:w-96 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-xl">
+          <div className="animate-popIn absolute right-0 z-40 mt-2 w-80 sm:w-96 overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-3">
               <div>
                 <p className="text-sm font-semibold text-[#08474D]">Central de Notificações</p>
@@ -75,7 +80,7 @@ export const NotificationBell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleLerTodas()}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#0D5C63] hover:bg-[#E6F2F3]"
+                  className="tap-feedback inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#0D5C63] hover:bg-[#E6F2F3]"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
                   Ler todas
@@ -91,12 +96,12 @@ export const NotificationBell: React.FC = () => {
                     key={n.id}
                     type="button"
                     onClick={() => void handleOpenItem(n)}
-                    className={`w-full px-4 py-3 text-left transition hover:bg-slate-50 ${
-                      !n.lida ? 'bg-[#E6F2F3]/50' : ''
+                    className={`tap-feedback w-full px-4 py-3 text-left hover:bg-slate-50 ${
+                      !n.lida ? 'bg-[#E6F2F3]/45' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wide text-[#0D5C63]">
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-[#0D5C63]">
                         {n.categoria}
                       </span>
                       <span className="text-[11px] text-slate-400">{formatarDataHora(n.criadaEm)}</span>

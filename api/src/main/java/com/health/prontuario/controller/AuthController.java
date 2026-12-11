@@ -31,9 +31,10 @@ public class AuthController {
         this.jwtService = jwtService;
     }
 
+    /** Realiza autenticação com login, senha e verificação do portal selecionado (Paciente ou Funcionário). */
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest req) {
-        MeResponse usuario = service.autenticar(req.login(), req.senha());
+        MeResponse usuario = service.autenticar(req.login(), req.senha(), req.tipoAcesso());
         String token = jwtService.gerarToken(usuario.login(), usuario.perfil());
         return new LoginResponse(token, usuario);
     }

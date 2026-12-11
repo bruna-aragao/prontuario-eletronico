@@ -12,6 +12,11 @@ interface PerfilSecurityModalProps {
   onClose: () => void;
 }
 
+/**
+ * Modal "Minha Conta" acessível pelo cabeçalho para todos os perfis.
+ * Permite atualizar dados de contato/registro profissional, alterar a senha atual
+ * ou solicitar recuperação de senha sem sair da sessão.
+ */
 export const PerfilSecurityModal: React.FC<PerfilSecurityModalProps> = ({ open, onClose }) => {
   const { user, refreshMe } = useAuth();
   const [aba, setAba] = useState<'PERFIL' | 'SENHA' | 'RECUPERAR'>('PERFIL');

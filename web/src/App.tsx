@@ -10,6 +10,11 @@ import { MedicoPage } from './pages/MedicoPage';
 import { PacientePage } from './pages/PacientePage';
 import { AdminPage } from './pages/AdminPage';
 
+/**
+ * Componente de proteção de rotas.
+ * Redireciona para /login se não houver sessão ativa, para /trocar-senha se o usuário
+ * ainda estiver usando senha provisória, ou para sua página inicial se o perfil não tiver permissão.
+ */
 const ProtectedRoute: React.FC<{
   perfisPermitidos?: PerfilUsuario[];
   children: React.ReactElement;

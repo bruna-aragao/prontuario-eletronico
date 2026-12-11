@@ -42,6 +42,15 @@ public class GlobalExceptionHandler {
         return resposta(HttpStatus.UNAUTHORIZED, e.getMessage(), List.of());
     }
 
+    /**
+     * Retorna HTTP 403 quando o usuário usa um portal incompatível com o seu perfil
+     * (por exemplo, acesso de funcionário na aba de paciente).
+     */
+    @ExceptionHandler(PortalAcessoException.class)
+    public ResponseEntity<ErroResponse> portalIncorreto(PortalAcessoException e) {
+        return resposta(HttpStatus.FORBIDDEN, e.getMessage(), List.of());
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErroResponse> acessoNegado(AccessDeniedException e) {
         return resposta(HttpStatus.FORBIDDEN,

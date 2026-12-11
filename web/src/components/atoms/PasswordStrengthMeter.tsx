@@ -6,6 +6,10 @@ interface PasswordStrengthMeterProps {
   senha: string;
 }
 
+/**
+ * Indicador visual de força de senha.
+ * Valida em tempo real os seis critérios exigidos pela política de segurança do backend.
+ */
 export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ login, senha }) => {
   const checks = [
     { label: 'Mínimo de 8 caracteres', ok: senha.length >= 8 },

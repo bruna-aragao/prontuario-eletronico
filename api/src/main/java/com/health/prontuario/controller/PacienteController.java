@@ -10,6 +10,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * Controlador REST de pacientes (/pacientes).
+ * Expõe listagem com filtro para a equipe clínica, ficha detalhada com controle de dono
+ * e atualização dos dados cadastrais e clínicos basais.
+ */
 @RestController
 @RequestMapping("/pacientes")
 public class PacienteController {

@@ -51,6 +51,11 @@ function anunciarVoz(item: PainelItem): void {
   }
 }
 
+/**
+ * Painel de Chamada de Pacientes para exibição em recepção/TV (+saúde).
+ * Atualiza automaticamente a lista de chamados e utiliza síntese de voz (Web Speech API)
+ * com campainha sonora para anunciar paciente, consultório e profissional.
+ */
 export const PainelChamadaPage: React.FC = () => {
   const [painel, setPainel] = useState<PainelChamadaResponse>({
     ultimaChamada: null,
@@ -102,14 +107,14 @@ export const PainelChamadaPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <Link
               to="/"
-              className="rounded-lg bg-[#08474D] p-2 text-white hover:bg-[#06363b]"
+              className="tap-feedback rounded-lg bg-[#08474D] p-2 text-white hover:bg-[#06363b]"
               title="Voltar ao sistema"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div>
-              <h1 className="text-xl font-bold sm:text-2xl">Painel de Chamada de Pacientes</h1>
-              <p className="text-xs text-teal-100">Painel de Atendimento Ambulatorial · Classificação de Risco</p>
+              <h1 className="text-xl font-bold sm:text-2xl">+saúde · Painel de Chamada</h1>
+              <p className="text-xs text-teal-100">Atendimento Ambulatorial · Classificação de Risco</p>
             </div>
           </div>
 
@@ -145,12 +150,15 @@ export const PainelChamadaPage: React.FC = () => {
             </span>
 
             {painel.ultimaChamada ? (
-              <div className="my-8 space-y-4">
+              <div
+                key={`${painel.ultimaChamada.id}-${painel.ultimaChamada.quantidadeChamadas}`}
+                className="animate-fadeInUp my-8 space-y-4"
+              >
                 <ManchesterBadge prioridade={painel.ultimaChamada.prioridade} />
                 <h2 className="text-4xl font-extrabold tracking-tight text-[#08474D] sm:text-5xl">
                   {painel.ultimaChamada.nomeExibicao}
                 </h2>
-                <div className="rounded-2xl bg-[#D4EE8B]/40 p-5 border border-[#0D5C63]/20">
+                <div className="animate-softHighlight rounded-2xl border border-[#0D5C63]/20 bg-[#D4EE8B]/40 p-5">
                   <p className="text-xs font-semibold uppercase text-[#08474D]">Local de Atendimento</p>
                   <p className="mt-1 text-2xl font-bold text-[#08474D]">
                     {painel.ultimaChamada.salaConsultorio || 'Consultório Principal'}

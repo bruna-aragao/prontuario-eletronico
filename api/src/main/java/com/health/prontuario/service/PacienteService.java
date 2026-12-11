@@ -15,6 +15,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Serviço de cadastro, consulta e atualização de pacientes no padrão SUS.
+ * Controla o vínculo seguro entre o prontuário do paciente e seu login de acesso,
+ * além de registrar eventos de criação e alteração para auditoria.
+ */
 @Service
 public class PacienteService {
 

@@ -9,6 +9,25 @@
   }
 }
 
+/* Classe utilitária para resposta tátil imediata em cliques de botões, abas e cartões */
+@layer utilities {
+  .tap-feedback {
+    @apply transition-all duration-150 active:scale-[0.97];
+  }
+}
+
+/* Respeita a preferência do sistema operacional para usuários sensíveis a movimento */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ecg,
+  .animate-ecgSlow,
+  .animate-fadeInUp,
+  .animate-tabEnter,
+  .animate-popIn,
+  .animate-softHighlight {
+    animation: none !important;
+  }
+}
+
 @media print {
   body {
     background: #FFFFFF !important;

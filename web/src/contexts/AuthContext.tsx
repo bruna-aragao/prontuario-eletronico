@@ -1,18 +1,23 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, getToken, setToken } from '../services/api';
-import type { MeResponse, MedicoResumo } from '../types';
+import type { MeResponse, MedicoResumo, TipoAcesso } from '../types';
 
+/** Contrato de dados e ações expostos para toda a aplicação pelo contexto de autenticação. */
 interface AuthContextValue {
   user: MeResponse | null;
   loading: boolean;
   medicos: MedicoResumo[];
-  login: (login: string, senha: string) => Promise<MeResponse>;
+  login: (login: string, senha: string, tipoAcesso?: TipoAcesso) => Promise<MeResponse>;
   logout: () => void;
   refreshMe: () => Promise<MeResponse | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * Provedor global responsável por manter o usuário autenticado,
+ * restaurar a sessão ao recarregar a página e carregar a lista de médicos ativos.
+ */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<MeResponse | null>(null);
   const [medicos, setMedicos] = useState<MedicoResumo[]>([]);
@@ -27,6 +32,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  /** Consulta /me com o token salvo para validar se a sessão ainda é válida. */
   const refreshMe = useCallback(async (): Promise<MeResponse | null> => {
     const token = getToken();
     if (!token) {
@@ -54,9 +60,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     void refreshMe();
   }, [refreshMe]);
 
+  /** Efetua login enviando o portal escolhido (Paciente ou Funcionário) e salva o JWT retornado. */
   const login = useCallback(
-    async (username: string, senha: string): Promise<MeResponse> => {
-      const resp = await api.login(username, senha);
+    async (username: string, senha: string, tipoAcesso?: TipoAcesso): Promise<MeResponse> => {
+      const resp = await api.login(username, senha, tipoAcesso);
       setToken(resp.token);
       setUser(resp.usuario);
       if (!resp.usuario.precisaTrocarSenha) {
@@ -80,6 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+/** Hook auxiliar para acessar o usuário logado e funções de sessão em qualquer componente. */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth deve ser utilizado dentro de AuthProvider');

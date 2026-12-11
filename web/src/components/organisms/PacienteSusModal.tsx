@@ -12,6 +12,10 @@ interface PacienteSusModalProps {
   onSaved: (p: PacienteResponse) => void;
 }
 
+/**
+ * Formulário modal em três abas (Identificação SUS, Endereço com busca de CEP e Dados Clínicos)
+ * para cadastrar um novo paciente ou atualizar um cadastro existente.
+ */
 export const PacienteSusModal: React.FC<PacienteSusModalProps> = ({
   open,
   onClose,

@@ -6,15 +6,26 @@ import {
   Shield,
   Stethoscope,
   UserCircle2,
-  UserCog,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { NotificationBell } from '../molecules/NotificationBell';
 import { PerfilSecurityModal } from '../organisms/PerfilSecurityModal';
-import { Badge } from '../atoms/Badge';
 import { iniciaisNome } from '../../utils/formatters';
 
+const ROTULO_PERFIL: Record<string, string> = {
+  ADMIN: 'Administração',
+  RECEPCAO: 'Recepção',
+  MEDICO: 'Corpo Clínico',
+  PACIENTE: 'Paciente',
+};
+
+/**
+ * Moldura principal das páginas autenticadas do sistema +saúde.
+ * Segue o padrão limpo de prontuários clínicos modernos: barra branca em linha única
+ * com marca tipográfica sem caixa artificial, navegação com indicador inferior ativo
+ * e identificação do profissional agrupada à direita.
+ */
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -28,7 +39,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     navItems.push(
       { to: '/admin', label: 'Administração', icon: <Shield className="h-4 w-4" /> },
       { to: '/recepcao', label: 'Recepção & Triagem', icon: <ClipboardList className="h-4 w-4" /> },
-      { to: '/medico', label: 'Consultório Médico', icon: <Stethoscope className="h-4 w-4" /> },
+      { to: '/medico', label: 'Consultório', icon: <Stethoscope className="h-4 w-4" /> },
       { to: '/painel-chamada', label: 'Painel de Chamada', icon: <MonitorPlay className="h-4 w-4" /> },
     );
   } else if (user.perfil === 'RECEPCAO') {
@@ -46,83 +57,121 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }
 
   const nomeUsuario = user.nomeExibicao || user.login;
+  const subtituloPerfil =
+    user.especialidade || user.registroProfissional
+      ? [user.especialidade, user.registroProfissional].filter(Boolean).join(' · ')
+      : ROTULO_PERFIL[user.perfil] || user.perfil;
+  const rotaInicial = navItems[0]?.to ?? '/';
 
   return (
     <div className="min-h-screen bg-[#F4F7F6] text-slate-800">
-      <div className="no-print h-1 w-full bg-[#D4EE8B]" />
-      <header className="no-print sticky top-0 z-20 border-b border-[#08474D]/40 bg-[#0D5C63] text-white shadow-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#08474D] border border-white/15">
-              <svg viewBox="0 0 32 32" className="h-5 w-5">
-                <rect x="13" y="5" width="6" height="22" rx="1.5" fill="#D4EE8B" />
-                <rect x="5" y="13" width="22" height="6" rx="1.5" fill="#D4EE8B" />
+      {/* Linha institucional no topo para conectar identidade ao tema verde-petróleo */}
+      <div className="no-print h-[3px] w-full bg-[#0D5C63]" />
+
+      <header className="no-print sticky top-0 z-20 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-5">
+            {/* Marca tipográfica limpa sem ícone aprisionado em caixa */}
+            <Link
+              to={rotaInicial}
+              className="tap-feedback flex h-14 items-center gap-1 text-slate-900 hover:opacity-85"
+              title="Início — +saúde"
+            >
+              <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0" aria-hidden="true">
+                <rect x="8" y="2" width="4" height="16" rx="1" fill="#0D5C63" />
+                <rect x="2" y="8" width="16" height="4" rx="1" fill="#0D5C63" />
               </svg>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight">VidaPlus</span>
-                <Badge tone="lime" className="!py-0 text-[10px]">
-                  {user.perfil}
-                </Badge>
-              </div>
-              <p className="text-[11px] text-teal-100">
-                {nomeUsuario}
-                {user.especialidade ? ` · ${user.especialidade}` : ''}
-                {user.registroProfissional ? ` (${user.registroProfissional})` : ''}
-              </p>
-            </div>
+              <span className="text-[20px] font-bold tracking-[-0.03em] text-[#08474D]">saúde</span>
+            </Link>
+
+            <div className="hidden h-5 w-px bg-slate-200 md:block" />
+
+            <nav className="hidden md:flex items-center gap-1" aria-label="Navegação principal">
+              {navItems.map((item) => {
+                const ativo = location.pathname === item.to;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`tap-feedback relative inline-flex h-14 items-center gap-1.5 px-3 text-[13px] ${
+                      ativo
+                        ? 'font-semibold text-[#0D5C63]'
+                        : 'font-medium text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                    {ativo && (
+                      <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-t-full bg-[#0D5C63]" />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1">
-            {navItems.map((item) => {
-              const ativo = location.pathname === item.to;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    ativo
-                      ? 'bg-[#D4EE8B] text-[#08474D] shadow-sm'
-                      : 'text-teal-50 hover:bg-[#08474D]'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
+          <div className="flex h-14 items-center gap-2.5">
             <NotificationBell />
+
             <button
               type="button"
               onClick={() => setPerfilOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-[#08474D] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#06363b]"
+              className="tap-feedback flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-left hover:border-slate-300 hover:bg-slate-100"
+              title="Abrir dados da minha conta e senha"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D4EE8B] text-[10px] font-bold text-[#08474D]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0D5C63] text-[11px] font-bold text-white">
                 {iniciaisNome(nomeUsuario)}
               </span>
-              <UserCog className="h-3.5 w-3.5 sm:hidden" />
-              <span className="hidden sm:inline">Minha Conta</span>
+              <span className="hidden sm:block leading-tight">
+                <span className="block max-w-[160px] truncate text-xs font-semibold text-slate-800">
+                  {nomeUsuario}
+                </span>
+                <span className="block max-w-[160px] truncate text-[10px] text-slate-500">
+                  {subtituloPerfil}
+                </span>
+              </span>
             </button>
+
             <button
               type="button"
               onClick={() => {
                 logout();
                 navigate('/login');
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-transparent px-2.5 py-1.5 text-xs font-semibold text-teal-100 transition hover:bg-red-700 hover:border-red-700 hover:text-white"
+              className="tap-feedback inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+              title="Encerrar sessão"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </div>
+
+        {/* Barra secundária compacta apenas em telas pequenas (< md) */}
+        <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-4 py-1.5 md:hidden">
+          {navItems.map((item) => {
+            const ativo = location.pathname === item.to;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`tap-feedback inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs ${
+                  ativo
+                    ? 'bg-[#E6F2F3] font-semibold text-[#08474D]'
+                    : 'font-medium text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+      <main key={location.pathname} className="animate-tabEnter mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {children}
+      </main>
 
       <PerfilSecurityModal open={perfilOpen} onClose={() => setPerfilOpen(false)} />
     </div>

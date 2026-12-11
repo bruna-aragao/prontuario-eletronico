@@ -5,10 +5,14 @@ import {
   CheckCircle2,
   Download,
   FileText,
+  Home,
   Megaphone,
+  Phone,
   Printer,
   ShieldAlert,
+  Stethoscope,
   Upload,
+  UserRound,
 } from 'lucide-react';
 import { api, ApiError } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -32,6 +36,19 @@ import {
 import { detectarConflitoAlergia } from '../utils/alergias';
 import { calcularIdade, formatarData, formatarDataHora, formatarResponsavelSinal, iniciaisNome } from '../utils/formatters';
 
+/** Subcomponente auxiliar para exibir pares rótulo/valor na ficha do paciente sem repetir marcação. */
+const InfoCampo: React.FC<{ label: string; valor?: string | null }> = ({ label, valor }) => (
+  <div>
+    <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
+    <dd className="mt-0.5 text-sm font-medium text-slate-800">{valor && valor.trim() ? valor : 'Não informado'}</dd>
+  </div>
+);
+
+/**
+ * Painel de atendimento do corpo clínico.
+ * Exibe a fila exclusiva do médico logado, a ficha cadastral completa (SUS) do paciente,
+ * registro de evolução/receitas/exames com alerta de alergia, sinais vitais e geração de documentos.
+ */
 export const MedicoPage: React.FC = () => {
   const { user } = useAuth();
   const [modoLista, setModoLista] = useState<'MINHA_FILA' | 'TODOS'>('MINHA_FILA');
@@ -40,7 +57,7 @@ export const MedicoPage: React.FC = () => {
   const [agendamentos, setAgendamentos] = useState<AgendamentoResponse[]>([]);
   const [pacienteSel, setPacienteSel] = useState<PacienteResponse | null>(null);
 
-  const [abaClinica, setAbaClinica] = useState<'PRONTUARIO' | 'SINAIS' | 'ALERTAS'>('PRONTUARIO');
+  const [abaClinica, setAbaClinica] = useState<'PRONTUARIO' | 'DADOS' | 'SINAIS' | 'ALERTAS'>('PRONTUARIO');
   const [historico, setHistorico] = useState<RegistroResponse[]>([]);
   const [sinais, setSinais] = useState<SinalHistoricoResponse[]>([]);
   const [alertas, setAlertas] = useState<AlertaResponse[]>([]);
@@ -258,15 +275,15 @@ export const MedicoPage: React.FC = () => {
       </div>
 
       {erro && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           <span>{erro}</span>
-          <button type="button" onClick={() => setErro(null)}>✕</button>
+          <button type="button" onClick={() => setErro(null)} className="tap-feedback px-1">✕</button>
         </div>
       )}
       {sucesso && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+        <div className="animate-popIn mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
           <span>{sucesso}</span>
-          <button type="button" onClick={() => setSucesso(null)}>✕</button>
+          <button type="button" onClick={() => setSucesso(null)} className="tap-feedback px-1">✕</button>
         </div>
       )}
 
@@ -278,8 +295,8 @@ export const MedicoPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModoLista('MINHA_FILA')}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
-                  modoLista === 'MINHA_FILA' ? 'bg-[#0D5C63] text-white' : 'text-slate-600'
+                className={`tap-feedback flex-1 rounded-lg py-1.5 text-xs font-bold ${
+                  modoLista === 'MINHA_FILA' ? 'bg-[#0D5C63] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Minha Fila/Agenda ({meusPacientes.length})
@@ -287,8 +304,8 @@ export const MedicoPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setModoLista('TODOS')}
-                className={`flex-1 rounded-lg py-1.5 text-xs font-bold transition ${
-                  modoLista === 'TODOS' ? 'bg-[#0D5C63] text-white' : 'text-slate-600'
+                className={`tap-feedback flex-1 rounded-lg py-1.5 text-xs font-bold ${
+                  modoLista === 'TODOS' ? 'bg-[#0D5C63] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Todos ({pacientes.length})
@@ -307,7 +324,7 @@ export const MedicoPage: React.FC = () => {
                     key={p.id}
                     type="button"
                     onClick={() => setPacienteSel(p)}
-                    className={`w-full rounded-xl border p-3 text-left transition ${
+                    className={`tap-feedback w-full rounded-xl border p-3 text-left ${
                       ativo
                         ? 'border-[#0D5C63] bg-[#E6F2F3] shadow-sm'
                         : 'border-slate-200 bg-white hover:bg-slate-50'
@@ -435,6 +452,7 @@ export const MedicoPage: React.FC = () => {
                 {(
                   [
                     ['PRONTUARIO', `Evolução, Receitas & Exames (${historico.length})`],
+                    ['DADOS', 'Dados do Paciente'],
                     ['SINAIS', `Sinais Vitais & IMC (${sinais.length})`],
                     ['ALERTAS', `Alertas Clínicos (${alertas.length})`],
                   ] as const
@@ -443,10 +461,10 @@ export const MedicoPage: React.FC = () => {
                     key={k}
                     type="button"
                     onClick={() => setAbaClinica(k)}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    className={`tap-feedback rounded-xl px-4 py-2 text-xs font-bold ${
                       abaClinica === k
-                        ? 'bg-[#0D5C63] text-white'
-                        : 'border border-slate-200 bg-white text-slate-600'
+                        ? 'bg-[#0D5C63] text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
                     {lbl}
@@ -454,8 +472,106 @@ export const MedicoPage: React.FC = () => {
                 ))}
               </div>
 
+              {abaClinica === 'DADOS' && (
+                <div
+                  key={`${pacienteSel.id}-dados`}
+                  className="animate-tabEnter grid grid-cols-1 gap-4 md:grid-cols-2"
+                >
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
+                      <UserRound className="h-4 w-4" />
+                      Identificação Civil e Cartão SUS
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <InfoCampo label="Nome completo" valor={pacienteSel.nome} />
+                      <InfoCampo label="Nome social" valor={pacienteSel.nomeSocial} />
+                      <InfoCampo label="CPF" valor={pacienteSel.cpf} />
+                      <InfoCampo label="Cartão Nacional de Saúde (CNS)" valor={pacienteSel.cns} />
+                      <InfoCampo
+                        label="Nascimento / Idade"
+                        valor={`${formatarData(pacienteSel.dataNascimento)} (${calcularIdade(pacienteSel.dataNascimento) ?? '—'} anos)`}
+                      />
+                      <InfoCampo label="Sexo biológico" valor={pacienteSel.sexoBiologico} />
+                      <InfoCampo label="Identidade de gênero" valor={pacienteSel.identidadeGenero} />
+                      <InfoCampo label="Raça / Cor" valor={pacienteSel.racaCor} />
+                      <InfoCampo label="Nacionalidade" valor={pacienteSel.nacionalidade} />
+                      <InfoCampo label="Naturalidade" valor={pacienteSel.naturalidade} />
+                    </dl>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
+                        <Phone className="h-4 w-4" />
+                        Filiação e Contatos
+                      </h3>
+                      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <InfoCampo label="Nome da mãe" valor={pacienteSel.nomeMae} />
+                        <InfoCampo label="Nome do pai" valor={pacienteSel.nomePai} />
+                        <InfoCampo label="Telefone" valor={pacienteSel.telefone} />
+                        <InfoCampo label="E-mail" valor={pacienteSel.email} />
+                        <InfoCampo label="Contato de emergência" valor={pacienteSel.contatoEmergencia} />
+                        <InfoCampo label="Acesso no portal" valor={pacienteSel.usuario || 'Sem conta vinculada'} />
+                      </dl>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
+                        <Home className="h-4 w-4" />
+                        Endereço Residencial
+                      </h3>
+                      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <InfoCampo
+                          label="Logradouro e número"
+                          valor={
+                            pacienteSel.logradouro
+                              ? `${pacienteSel.logradouro}${pacienteSel.numero ? `, nº ${pacienteSel.numero}` : ''}`
+                              : pacienteSel.endereco
+                          }
+                        />
+                        <InfoCampo label="Complemento" valor={pacienteSel.complemento} />
+                        <InfoCampo label="Bairro" valor={pacienteSel.bairro} />
+                        <InfoCampo
+                          label="Município / UF"
+                          valor={
+                            pacienteSel.municipio
+                              ? `${pacienteSel.municipio}${pacienteSel.uf ? ` - ${pacienteSel.uf}` : ''}`
+                              : null
+                          }
+                        />
+                        <InfoCampo label="CEP" valor={pacienteSel.cep} />
+                      </dl>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <h3 className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-sm font-bold text-[#08474D]">
+                      <Stethoscope className="h-4 w-4" />
+                      Resumo Clínico Cadastrado
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <InfoCampo label="Tipo sanguíneo" valor={pacienteSel.tipoSanguineo} />
+                      <InfoCampo
+                        label="Gestante"
+                        valor={
+                          pacienteSel.gestante === null
+                            ? 'Não informado'
+                            : pacienteSel.gestante
+                              ? 'Sim'
+                              : 'Não'
+                        }
+                      />
+                      <InfoCampo label="Deficiência / Acessibilidade" valor={pacienteSel.deficiencia} />
+                      <InfoCampo label="Alergias declaradas" valor={pacienteSel.alergias} />
+                      <InfoCampo label="Comorbidades" valor={pacienteSel.comorbidades} />
+                      <InfoCampo label="Medicamentos de uso contínuo" valor={pacienteSel.medicamentosUsoContinuo} />
+                    </dl>
+                  </div>
+                </div>
+              )}
+
               {abaClinica === 'PRONTUARIO' && (
-                <div className="space-y-5">
+                <div key={`${pacienteSel.id}-prontuario`} className="animate-tabEnter space-y-5">
                   <form
                     onSubmit={handleCriarRegistro}
                     className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -468,10 +584,10 @@ export const MedicoPage: React.FC = () => {
                             key={tp}
                             type="button"
                             onClick={() => setRegTipo(tp)}
-                            className={`rounded-lg px-3 py-1 text-xs font-bold ${
+                            className={`tap-feedback rounded-lg px-3 py-1 text-xs font-bold ${
                               regTipo === tp
                                 ? 'bg-[#D4EE8B] text-[#08474D]'
-                                : 'bg-slate-100 text-slate-600'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             }`}
                           >
                             {tp}
@@ -626,7 +742,7 @@ export const MedicoPage: React.FC = () => {
               )}
 
               {abaClinica === 'SINAIS' && (
-                <div className="space-y-5">
+                <div key={`${pacienteSel.id}-sinais`} className="animate-tabEnter space-y-5">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <SparklineChart
                       titulo="Freq. Cardíaca"
@@ -704,7 +820,7 @@ export const MedicoPage: React.FC = () => {
               )}
 
               {abaClinica === 'ALERTAS' && (
-                <div className="space-y-3">
+                <div key={`${pacienteSel.id}-alertas`} className="animate-tabEnter space-y-3">
                   {alertas.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
                       <Activity className="mx-auto mb-2 h-6 w-6 text-emerald-600" />
